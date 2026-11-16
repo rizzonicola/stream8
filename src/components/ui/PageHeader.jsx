@@ -7,7 +7,7 @@ import { Box, Stack, Typography } from '@mui/material';
 export default function PageHeader({ icon, eyebrow, title, subtitle, action, sx }) {
   return (
     <Stack
-      component="header"
+      component="div"
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
       alignItems={{ xs: 'stretch', sm: 'flex-start' }}

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ThemeProvider, CssBaseline, Box, CircularProgress, Collapse, Alert } from '@mui/material';
+import { ThemeProvider, CssBaseline, Box, CircularProgress, Collapse, Alert, Container, Typography } from '@mui/material';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { HistoryProvider } from './context/HistoryContext';
 import { ConsentProvider, useConsent } from './context/ConsentContext';
@@ -40,7 +40,7 @@ function PageLoader() {
 }
 
 function AppShell() {
-  const { settings, completeOnboarding, importSettings } = useSettings();
+  const { settings, completeOnboarding, importSettings, setLanguage } = useSettings();
   const { hasDecided, setHistoryConsent } = useConsent();
   const { path, navigate, replace, state } = useRouter();
   const isOnline = useOnlineStatus();
@@ -133,6 +133,35 @@ function AppShell() {
 
   const view = isContentRoute ? pathToView(pathname) : VIEWS.HOME;
   const activeView = isContentRoute ? view : undefined;
+
+  const pageTitle = detailParams
+    ? state?.title || ''
+    : isSettings
+      ? t(lang, 'settings_title')
+      : isInfo
+        ? t(lang, 'info_title')
+        : isHistory
+          ? t(lang, 'history_title')
+          : isSearch
+            ? t(lang, 'search_title')
+            : !isKnownRoute
+              ? t(lang, 'notfound_title')
+              : activeView === VIEWS.MOVIES
+                ? t(lang, 'nav_movies')
+                : activeView === VIEWS.SERIES
+                  ? t(lang, 'nav_series')
+                  : activeView === VIEWS.ANIME
+                    ? t(lang, 'nav_anime')
+                    : '';
+
+  // La lingua del documento e il titolo della scheda seguono la SPA:
+  // senza questo, uno screen reader continua a leggere in italiano anche
+  // dopo il cambio lingua e tutte le route condividono lo stesso titolo.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    const appName = t(lang, 'appName');
+    document.title = pageTitle ? `${pageTitle} — ${appName}` : appName;
+  }, [lang, pageTitle]);
   const activePage = isSettings
     ? 'settings'
     : isInfo
@@ -153,7 +182,38 @@ function AppShell() {
   const prefetchDetail = useCallback(() => {
     import('./pages/DetailPage').catch(() => {});
   }, []);
-  const goBack = useCallback(() => window.history.back(), []);
+  // Un link condiviso apre il dettaglio come prima voce della cronologia del
+  // browser: in quel caso "indietro" deve tornare alla Home dell'app, non
+  // uscire dal sito.
+  const goBack = useCallback(() => {
+    if (window.history.state && window.history.length > 1) window.history.back();
+    else navigate(ROUTES.HOME);
+  }, [navigate]);
+
+  // Scorciatoie da desktop: / e Ctrl/Cmd+K portano alla ricerca, tranne
+  // quando il focus è già in un campo modificabile o c'è un dialog aperto
+  // (altrimenti la route cambierebbe sotto al dialog).
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.defaultPrevented || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+      const isSearchShortcut =
+        event.key === '/' ||
+        ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k');
+      if (!isSearchShortcut) return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [openSearch]);
 
   // Tiene stagione/episodio sincronizzati nell'URL mentre si è sulla pagina
   // di dettaglio (replaceState: non aggiunge voci alla cronologia del
@@ -188,6 +248,7 @@ function AppShell() {
           params={detailParams}
           seed={state && state.id === detailParams.id ? state : null}
           onBack={goBack}
+          onOpenSettings={openSettings}
           onSeasonEpisodeChange={updateDetailUrl}
         />
       );
@@ -195,7 +256,7 @@ function AppShell() {
     if (isSettings) return <SettingsPage lang={lang} />;
     if (isInfo) return <InfoPage lang={lang} />;
     if (isHistory)
-      return <HistoryPage lang={lang} onOpenDetail={openDetail} onPrefetch={prefetchDetail} />;
+      return <HistoryPage lang={lang} onOpenDetail={openDetail} onOpenSearch={openSearch} onPrefetch={prefetchDetail} />;
     if (isSearch)
       return (
         <SearchPage
@@ -234,6 +295,8 @@ function AppShell() {
       <ConsentDialog
         open={!hasDecided && !importDialogOpen}
         lang={lang}
+        language={settings.language}
+        onLanguageChange={setLanguage}
         onChoose={(acceptHistory) => setHistoryConsent(acceptHistory)}
       />
 
@@ -241,6 +304,8 @@ function AppShell() {
         <OnboardingDialog
           open={!settings.onboardingComplete}
           lang={lang}
+          language={settings.language}
+          onLanguageChange={setLanguage}
           onComplete={(selectedMainstream, customServices) =>
             completeOnboarding(selectedMainstream, customServices)
           }
@@ -249,6 +314,31 @@ function AppShell() {
 
       {hasDecided && settings.onboardingComplete && !importDialogOpen && !importPayload && (
         <>
+          <Box
+            component="a"
+            href="#main"
+            sx={{
+              position: 'fixed',
+              top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+              left: 8,
+              zIndex: (theme) => theme.zIndex.modal + 1,
+              transform: 'translateY(-160%)',
+              bgcolor: 'background.paper',
+              color: 'text.primary',
+              px: 2,
+              py: 1,
+              borderRadius: 2,
+              border: '1px solid',
+              borderColor: 'divider',
+              textDecoration: 'none',
+              fontWeight: 700,
+              fontSize: '0.875rem',
+              transition: 'transform 120ms ease',
+              '&:focus, &:focus-visible': { transform: 'translateY(0)' },
+            }}>
+            {t(lang, 'a11y_skip_to_content')}
+          </Box>
+
           <Collapse in={!isOnline}>
             <Alert severity="warning" square sx={{ borderRadius: 0 }}>
               {t(lang, 'offline_banner')}
@@ -268,7 +358,20 @@ function AppShell() {
             />
           )}
 
-          <Suspense fallback={<PageLoader />}>{content}</Suspense>
+          <Box component="main" id="main" tabIndex={-1} sx={{ outline: 'none' }}>
+            <Suspense fallback={<PageLoader />}>{content}</Suspense>
+
+            {isContentRoute && (
+              <Container maxWidth="lg" sx={{ pb: 4, pt: 1 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', textAlign: 'center' }}>
+                  {t(lang, 'footer_local_first')}
+                </Typography>
+              </Container>
+            )}
+          </Box>
         </>
       )}
     </ThemeProvider>

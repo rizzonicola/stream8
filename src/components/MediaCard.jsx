@@ -4,12 +4,14 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import { posterUrl, posterSrcSet } from '../utils/images';
 import { useNearViewport } from '../hooks/useNearViewport';
-import { CARD_RADIUS } from '../theme';
+import { detailPath } from '../utils/router';
+import { CARD_RADIUS, RATING_GOLD } from '../theme';
 
 /**
  * MediaCard — card verticale usata nelle liste orizzontali e in cronologia.
- * L'intera card è un unico bersaglio cliccabile e raggiungibile da tastiera;
- * il pulsante di rimozione resta un controllo separato, non annidato.
+ * È un vero link (tasto destro, nuova scheda e "copia indirizzo" funzionano)
+ * con navigazione SPA sul click sinistro; il pulsante di rimozione resta un
+ * controllo separato, non annidato.
  */
 function MediaCard({
   item,
@@ -34,13 +36,6 @@ function MediaCard({
       ? `S${item.season} · E${item.episode}`
       : null;
 
-  const handleKeyDown = (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onSelect(item);
-    }
-  };
-
   return (
     <Box
       ref={cardRef}
@@ -57,15 +52,19 @@ function MediaCard({
         },
       }}>
       <Box
-        role="button"
-        tabIndex={0}
-        onClick={() => onSelect(item)}
-        onKeyDown={handleKeyDown}
+        component="a"
+        href={detailPath(item)}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onSelect(item);
+        }}
         onMouseEnter={onPrefetch}
         onFocus={onPrefetch}
-        aria-label={[item.title, item.year].filter(Boolean).join(', ')}
         sx={{
-          cursor: 'pointer',
+          display: 'block',
+          color: 'inherit',
+          textDecoration: 'none',
           borderRadius: `${CARD_RADIUS}px`,
           outlineOffset: 4,
           '&:focus-visible': {
@@ -137,7 +136,7 @@ function MediaCard({
                 alignItems: 'center',
                 gap: 0.3,
               }}>
-              <StarRoundedIcon sx={{ fontSize: 12, color: '#E0B15E' }} />
+              <StarRoundedIcon sx={{ fontSize: 12, color: RATING_GOLD }} />
               <Typography sx={{ fontSize: 10.5, fontWeight: 600, lineHeight: 1.4 }}>
                 {item.voteAverage.toFixed(1)}
               </Typography>
@@ -198,10 +197,10 @@ function MediaCard({
           }}
           sx={{
             position: 'absolute',
-            top: 7,
-            right: 7,
-            width: 30,
-            height: 30,
+            top: 6,
+            right: 6,
+            width: 36,
+            height: 36,
             bgcolor: 'rgba(10, 14, 13, 0.78)',
             color: '#fff',
             border: '1px solid rgba(255, 255, 255, 0.18)',
@@ -209,7 +208,7 @@ function MediaCard({
             '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.9) },
             '&:focus-visible': { opacity: 1, transform: 'scale(1)' },
           }}>
-          <CloseRoundedIcon sx={{ fontSize: 17 }} />
+          <CloseRoundedIcon sx={{ fontSize: 18 }} />
         </IconButton>
       )}
     </Box>

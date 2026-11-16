@@ -184,7 +184,10 @@ function NavBar({
           </Box>
 
           {isDesktop ? (
-            <>
+            <Box
+              component="nav"
+              aria-label={t(lang, 'appName')}
+              sx={{ display: 'flex', flex: 1, alignItems: 'center', gap: 2, minWidth: 0 }}>
               <Tabs
                 value={activeView ?? false}
                 onChange={(_, value) => handleNav(value)}
@@ -234,7 +237,7 @@ function NavBar({
                   </Tooltip>
                 ))}
               </Stack>
-            </>
+            </Box>
           ) : (
             <Stack direction="row" spacing={0.25}>
               <IconButton
@@ -286,11 +289,12 @@ function NavBar({
 
             <Divider />
 
-            <List sx={{ px: 1, py: 1.5 }} aria-label={t(lang, 'appName')}>
+            <List component="nav" aria-label={t(lang, 'appName')} sx={{ px: 1, py: 1.5 }}>
               {navItems.map((item) => (
                 <ListItemButton
                   key={item.value}
                   selected={activeView === item.value}
+                  aria-current={activeView === item.value ? 'page' : undefined}
                   onClick={() => handleNav(item.value)}>
                   <ListItemIcon sx={{ minWidth: 40, color: 'inherit' }}>{item.icon}</ListItemIcon>
                   <ListItemText
@@ -303,9 +307,10 @@ function NavBar({
 
             <Divider />
 
-            <List sx={{ px: 1, py: 1.5 }}>
+            <List component="nav" aria-label={t(lang, 'menu')} sx={{ px: 1, py: 1.5 }}>
               <ListItemButton
                 selected={activePage === 'search'}
+                aria-current={activePage === 'search' ? 'page' : undefined}
                 onClick={() => {
                   onOpenSearch();
                   setDrawerOpen(false);
@@ -322,6 +327,7 @@ function NavBar({
                 <ListItemButton
                   key={item.key}
                   selected={activePage === item.key}
+                  aria-current={activePage === item.key ? 'page' : undefined}
                   onClick={() => {
                     item.onClick();
                     setDrawerOpen(false);

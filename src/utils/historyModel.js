@@ -187,6 +187,21 @@ export function pruneOldTombstones(entries, maxAgeMs = TOMBSTONE_MAX_AGE_MS) {
   return entries.filter((entry) => !isTombstone(entry) || (entry.watchedAt ?? 0) >= cutoff);
 }
 
+// Annulla una rimozione: le voci tornano con il loro watchedAt originale e
+// il tombstone che le aveva cancellate viene scartato, altrimenti il merge
+// lo preferirebbe perché più recente.
+export function restoreEntries(current, entries) {
+  const restored = normalizeHistory(entries, { limit: Number.POSITIVE_INFINITY }).filter(
+    (entry) => !isTombstone(entry)
+  );
+  if (restored.length === 0) return normalizeHistory(current);
+  const keys = new Set(restored.map((entry) => entry._key));
+  return normalizeHistory([
+    ...restored,
+    ...(Array.isArray(current) ? current : []).filter((entry) => !keys.has(entry._key)),
+  ]);
+}
+
 // Una card per titolo: per le serie resta l'episodio visto più di recente.
 export function groupHistoryByShow(history) {
   const seen = new Map();

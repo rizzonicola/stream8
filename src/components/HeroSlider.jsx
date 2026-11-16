@@ -10,6 +10,8 @@ import {
 } from '@mui/material';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
+import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import {
   backdropUrl,
@@ -18,6 +20,7 @@ import {
   preloadImage,
 } from '../utils/images';
 import { useConnectionHints } from '../hooks/useConnectionHints';
+import { RATING_GOLD } from '../theme';
 import { t } from '../i18n';
 
 const AUTOPLAY_MS = 5500;
@@ -28,7 +31,7 @@ const AUTOPLAY_MS = 5500;
 // contatore è solo informativo.
 const pagerSx = {
   position: 'absolute',
-  right: { sm: 16, md: 48 },
+  right: { sm: 24, md: 32 },
   bottom: { sm: 18, md: 26 },
   zIndex: 2,
   display: { xs: 'none', sm: 'inline-flex' },
@@ -57,8 +60,13 @@ function MetaDot() {
 export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
   const [index, setIndex] = useState(0);
   const [loadedKey, setLoadedKey] = useState(null);
+  // Preferenza esplicita dell'utente, distinta dalla pausa temporanea su
+  // hover/focus: il pulsante deve restare in pausa anche dopo aver spostato
+  // il puntatore.
+  const [userPaused, setUserPaused] = useState(false);
   const timerRef = useRef(null);
   const pausedRef = useRef(false);
+  const userPausedRef = useRef(false);
   const touchStartX = useRef(null);
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const connection = useConnectionHints();
@@ -88,7 +96,7 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
       // In pausa su hover/focus e a scheda in background: il carosello non
       // deve cambiare sotto il puntatore né consumare risorse quando l'utente
       // non sta guardando la pagina.
-      if (!pausedRef.current && document.visibilityState !== 'hidden') {
+      if (!pausedRef.current && !userPausedRef.current && document.visibilityState !== 'hidden') {
         setIndex((i) => (items.length ? (i + 1) % items.length : 0));
       }
     }, AUTOPLAY_MS);
@@ -131,6 +139,12 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
   const handleManual = (fn) => {
     fn();
     startTimer();
+  };
+
+  const toggleUserPaused = () => {
+    const next = !userPausedRef.current;
+    userPausedRef.current = next;
+    setUserPaused(next);
   };
 
   const mediaLabel =
@@ -221,15 +235,11 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
       />
 
       <Box
-        onClick={() => onSelect(current)}
-        onMouseEnter={onPrefetch}
-        onFocusCapture={onPrefetch}
         sx={{
           position: 'absolute',
-          left: { xs: 20, md: 48 },
-          right: { xs: 20, md: '44%' },
+          left: { xs: 16, sm: 24, md: 32 },
+          right: { xs: 16, sm: '40%', md: '44%' },
           bottom: { xs: 28, md: 48 },
-          cursor: 'pointer',
           maxWidth: 680,
         }}>
         <Stack
@@ -253,7 +263,7 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
             <>
               <MetaDot />
               <Stack direction="row" spacing={0.4} alignItems="center">
-                <StarRoundedIcon sx={{ fontSize: 15, color: '#C99A3C' }} />
+                <StarRoundedIcon sx={{ fontSize: 15, color: RATING_GOLD }} />
                 <Typography variant="body2" color="text.secondary">
                   {current.voteAverage.toFixed(1)}
                 </Typography>
@@ -272,22 +282,19 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
         <Button
           variant="contained"
           size="large"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect(current);
-          }}>
+          onClick={() => onSelect(current)}
+          onMouseEnter={onPrefetch}
+          onFocus={onPrefetch}>
           {t(lang, 'hero_view_details')}
         </Button>
 
-        {/* Puntini compatti su telefono: stessa idea di prima, ma senza il
-            muro largo 24px per pallino. Restano sotto la CTA, in una riga
-            da ~170px, e non rubano spazio al contenuto. */}
+        {/* Puntini compatti su telefono: il bersaglio è 28×28, la barra
+            visibile resta sottile. Restano sotto la CTA e non rubano spazio
+            al contenuto. */}
         <Stack
           direction="row"
-          spacing={0.5}
           role="group"
           aria-label={t(lang, 'home_featured')}
-          onClick={(event) => event.stopPropagation()}
           sx={{
             display: { xs: 'flex', sm: 'none' },
             alignItems: 'center',
@@ -302,8 +309,8 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
               aria-label={`${t(lang, 'a11y_go_to_slide')} ${i + 1}`}
               aria-current={i === index ? 'true' : undefined}
               sx={{
-                width: i === index ? 20 : 10,
-                height: 24,
+                width: 28,
+                height: 28,
                 p: 0,
                 border: 0,
                 background: 'transparent',
@@ -315,9 +322,9 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
               <Box
                 aria-hidden
                 sx={{
-                  width: i === index ? 16 : 4,
-                  height: 4,
-                  borderRadius: 2,
+                  width: i === index ? 18 : 5,
+                  height: 5,
+                  borderRadius: 2.5,
                   bgcolor: (theme) =>
                     i === index
                       ? theme.palette.primary.main
@@ -338,8 +345,8 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
           onClick={() => handleManual(prev)}
           aria-label={t(lang, 'a11y_previous')}
           sx={{
-            width: 30,
-            height: 30,
+            width: 36,
+            height: 36,
             color: 'text.secondary',
             '&:hover': { color: 'text.primary', bgcolor: 'action.hover' },
           }}>
@@ -363,13 +370,31 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
           onClick={() => handleManual(next)}
           aria-label={t(lang, 'a11y_next')}
           sx={{
-            width: 30,
-            height: 30,
+            width: 36,
+            height: 36,
             color: 'text.secondary',
             '&:hover': { color: 'text.primary', bgcolor: 'action.hover' },
           }}>
           <ArrowForwardIosRoundedIcon sx={{ fontSize: 14 }} />
         </IconButton>
+        {!reduceMotion && (
+          <IconButton
+            size="small"
+            onClick={toggleUserPaused}
+            aria-label={t(lang, userPaused ? 'a11y_play_carousel' : 'a11y_pause_carousel')}
+            sx={{
+              width: 36,
+              height: 36,
+              color: 'text.secondary',
+              '&:hover': { color: 'text.primary', bgcolor: 'action.hover' },
+            }}>
+            {userPaused ? (
+              <PlayArrowRoundedIcon sx={{ fontSize: 18 }} />
+            ) : (
+              <PauseRoundedIcon sx={{ fontSize: 16 }} />
+            )}
+          </IconButton>
+        )}
       </Stack>
     </Box>
   );

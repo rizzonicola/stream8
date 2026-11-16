@@ -17,9 +17,16 @@ import CustomConfigForm from './CustomConfigForm';
 import CustomServiceRow from './customConfig/CustomServiceRow';
 import ConfirmDeleteCustomDialog from './ConfirmDeleteCustomDialog';
 import ServiceChoiceGrid from './ui/ServiceChoiceGrid';
+import LanguageSelect from './ui/LanguageSelect';
 import { t } from '../i18n';
 
-export default function OnboardingDialog({ open, lang, onComplete }) {
+export default function OnboardingDialog({
+  open,
+  lang,
+  language,
+  onLanguageChange,
+  onComplete,
+}) {
   const [selected, setSelected] = useState([]);
   const [customServices, setCustomServices] = useState([]);
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -43,6 +50,15 @@ export default function OnboardingDialog({ open, lang, onComplete }) {
       <Dialog open={open} disableEscapeKeyDown fullWidth maxWidth="sm">
         <DialogTitle>{t(lang, 'onboarding_title')}</DialogTitle>
         <DialogContent dividers>
+          <Stack direction="row" justifyContent="flex-end" sx={{ mb: 2 }}>
+            <LanguageSelect
+              lang={lang}
+              value={language}
+              onChange={onLanguageChange}
+              sx={{ minWidth: 190 }}
+            />
+          </Stack>
+
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.65 }}>
             {t(lang, 'onboarding_subtitle')}
           </Typography>
@@ -51,6 +67,7 @@ export default function OnboardingDialog({ open, lang, onComplete }) {
             {t(lang, 'onboarding_mainstream')}
           </Typography>
           <ServiceChoiceGrid
+            label={t(lang, 'onboarding_mainstream')}
             services={MAINSTREAM_SERVICES}
             selected={selected}
             onToggle={toggleService}
@@ -106,7 +123,11 @@ export default function OnboardingDialog({ open, lang, onComplete }) {
             </Alert>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
+        <DialogActions
+          sx={{ p: 2, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={() => onComplete([], [])} sx={{ textAlign: 'left' }}>
+            {t(lang, 'onboarding_skip')}
+          </Button>
           <Button variant="contained" size="large" onClick={handleConfirm}>
             {t(lang, 'onboarding_confirm')}
           </Button>

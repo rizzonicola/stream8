@@ -13,7 +13,7 @@ import { t } from '../i18n';
 
 const GUTTER = { xs: 2, sm: 3, md: 4 };
 
-function HorizontalList({ lang, title, items, onSelect, onRemove, removeLabel, onPrefetch }) {
+function HorizontalList({ lang, title, items, onSelect, onPrefetch }) {
   const scrollerRef = useRef(null);
   const scrollStateRef = useRef({ left: false, right: false });
   const headingId = useId();
@@ -144,8 +144,6 @@ function HorizontalList({ lang, title, items, onSelect, onRemove, removeLabel, o
             <MediaCard
               item={item}
               onSelect={onSelect}
-              onRemove={onRemove}
-              removeLabel={removeLabel}
               scrollerRef={scrollerRef}
               onPrefetch={onPrefetch}
             />

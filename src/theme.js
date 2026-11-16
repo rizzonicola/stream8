@@ -1,4 +1,7 @@
 import { createTheme, alpha } from '@mui/material/styles';
+import { buildPalette, FOCUS_ALPHA } from './themePalette';
+
+export { FOCUS_ALPHA };
 
 /**
  * Stream8 — Design tokens
@@ -17,7 +20,7 @@ import { createTheme, alpha } from '@mui/material/styles';
 
 const fontDisplay = '"Manrope", "Roboto Flex", sans-serif';
 const fontBody = '"Roboto Flex", "Manrope", sans-serif';
-const fontMono =
+export const FONT_MONO =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 
 export const CARD_RADIUS = 10;
@@ -33,6 +36,12 @@ export const MOTION = {
   slow: '280ms',
   ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
 };
+
+export const RATING_GOLD = '#E0B15E';
+
+// Il focus ring è un colore semi-trasparente: l'alpha è un token perché
+// anche il test di contrasto deve misurare esattamente ciò che il browser
+// disegna sopra la superficie.
 
 const shape = {
   // I valori numerici di `borderRadius` in sx vengono moltiplicati per
@@ -108,49 +117,13 @@ const typography = {
 };
 
 function buildTheme(mode) {
-  const isAmoled = mode === 'amoled';
-  const isDarkFamily = mode === 'dark' || isAmoled;
+  const palette = buildPalette(mode);
+  const isDarkFamily = palette.mode === 'dark';
 
-  const palette = isDarkFamily
-    ? {
-        mode: 'dark',
-        primary: { main: '#4FD1C5', dark: '#0F8B8D', contrastText: '#0A1211' },
-        secondary: { main: '#8CE5DB' },
-        error: { main: '#E2725B' },
-        warning: { main: '#E0B15E' },
-        success: { main: '#6FCF97' },
-        info: { main: '#63B3ED' },
-        background: {
-          default: isAmoled ? '#000000' : '#14181A',
-          paper: isAmoled ? '#0A0A0A' : '#1B211F',
-        },
-        divider: 'rgba(79, 209, 197, 0.16)',
-        text: { primary: '#EAF3F1', secondary: '#9FB4B0' },
-        action: {
-          hover: 'rgba(234, 243, 241, 0.06)',
-          selected: 'rgba(79, 209, 197, 0.12)',
-          focus: 'rgba(79, 209, 197, 0.16)',
-        },
-      }
-    : {
-        mode: 'light',
-        primary: { main: '#0F8B8D', dark: '#0B6567', contrastText: '#FFFFFF' },
-        secondary: { main: '#D97757' },
-        error: { main: '#C4432D' },
-        warning: { main: '#9A6700' },
-        success: { main: '#227A4E' },
-        info: { main: '#1967A8' },
-        background: { default: '#F7F5F1', paper: '#FFFFFF' },
-        divider: 'rgba(15, 139, 141, 0.14)',
-        text: { primary: '#161A19', secondary: '#5B6664' },
-        action: {
-          hover: 'rgba(22, 26, 25, 0.045)',
-          selected: 'rgba(15, 139, 141, 0.10)',
-          focus: 'rgba(15, 139, 141, 0.14)',
-        },
-      };
-
-  const focusRing = alpha(palette.primary.main, isDarkFamily ? 0.72 : 0.65);
+  const focusRing = alpha(
+    palette.primary.main,
+    isDarkFamily ? FOCUS_ALPHA.dark : FOCUS_ALPHA.light
+  );
 
   return createTheme({
     palette,
@@ -259,7 +232,7 @@ function buildTheme(mode) {
             borderRadius: INNER_RADIUS,
           },
           sizeSmall: {
-            minHeight: 34,
+            minHeight: 36,
             paddingInline: 12,
             fontSize: '0.8125rem',
           },
@@ -500,7 +473,7 @@ function buildTheme(mode) {
       MuiListItemButton: {
         styleOverrides: {
           root: ({ theme }) => ({
-            borderRadius: 10,
+            borderRadius: CONTROL_RADIUS,
             transition: theme.transitions.create(
               ['background-color', 'color'],
               { duration: 150, easing: MOTION.ease }

@@ -5,6 +5,7 @@ import HistorySection from '../components/HistorySection';
 import HorizontalList from '../components/HorizontalList';
 import { VIEWS } from '../utils/router';
 import { useHistory } from '../context/HistoryContext';
+import { CARD_RADIUS } from '../theme';
 import { t, tmdbLangCode } from '../i18n';
 import {
   fetchRecentMoviesForHero,
@@ -58,7 +59,7 @@ function SectionSkeleton({ title }) {
           <Box key={i} sx={{ width: { xs: 132, sm: 156 }, flexShrink: 0 }}>
             <Skeleton
               variant="rectangular"
-              sx={{ height: { xs: 198, sm: 234 }, borderRadius: '12px' }}
+              sx={{ height: { xs: 198, sm: 234 }, borderRadius: `${CARD_RADIUS}px` }}
             />
             <Skeleton variant="text" width="82%" sx={{ mt: 1 }} />
             <Skeleton variant="text" width="35%" />
@@ -115,7 +116,7 @@ function useMediaItems(enabled, fetcher, lang) {
 }
 
 export default function HomePage({ lang, view, onOpenDetail, onPrefetch }) {
-  const { groupedHistory, removeShow } = useHistory();
+  const { groupedHistory } = useHistory();
 
   const needsMovies = view === VIEWS.HOME || view === VIEWS.MOVIES;
   const needsSeries = view === VIEWS.HOME || view === VIEWS.SERIES;
@@ -137,8 +138,8 @@ export default function HomePage({ lang, view, onOpenDetail, onPrefetch }) {
     Promise.all(requests).then((lists) => {
       if (cancelled) return;
       let items = [];
-      if (view === VIEWS.HOME) items = interleave(...lists).slice(0, 12);
-      else items = (lists[0] || []).slice(0, 10);
+      if (view === VIEWS.HOME) items = interleave(...lists).slice(0, 8);
+      else items = (lists[0] || []).slice(0, 8);
       setHero({ items, loading: false, error: items.length === 0 });
     });
 
@@ -198,13 +199,14 @@ export default function HomePage({ lang, view, onOpenDetail, onPrefetch }) {
       </Box>
 
       <Container maxWidth="xl" disableGutters sx={{ pt: { xs: 2.5, sm: 3.5 }, pb: { xs: 6, sm: 8 } }}>
-        <HistorySection
-          lang={lang}
-          history={groupedHistory}
-          onSelect={onOpenDetail}
-          onRemove={removeShow}
-          onPrefetch={onPrefetch}
-        />
+        {view === VIEWS.HOME && (
+          <HistorySection
+            lang={lang}
+            history={groupedHistory}
+            onSelect={onOpenDetail}
+            onPrefetch={onPrefetch}
+          />
+        )}
 
         {needsMovies &&
           (movies.loading || !movies.loaded ? (

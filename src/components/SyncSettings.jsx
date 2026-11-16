@@ -54,7 +54,9 @@ export default function SyncSettings({ lang, sync, onUpdateSync, syncing, onSync
       setCheckSuccess(true);
     } catch (err) {
       if (!mountedRef.current) return;
-      setCheckError(err instanceof SyncError ? err.message : 'Errore imprevisto durante la verifica.');
+      setCheckError(
+        err instanceof SyncError ? err.message : t(lang, 'settings_sync_check_error')
+      );
     } finally {
       if (mountedRef.current) setChecking(false);
     }

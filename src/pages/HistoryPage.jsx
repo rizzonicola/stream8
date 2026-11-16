@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
-import { Container, Box, Button, Stack, Alert } from '@mui/material';
+import { useCallback, useRef, useState } from 'react';
+import { Container, Box, Button, Stack, Alert, Snackbar } from '@mui/material';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MediaCard from '../components/MediaCard';
 import PageHeader from '../components/ui/PageHeader';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -11,15 +12,38 @@ import { useHistory } from '../context/HistoryContext';
 import { readJsonFile } from '../utils/customConfigParser';
 import { t } from '../i18n';
 
-export default function HistoryPage({ lang, onOpenDetail, onPrefetch }) {
-  const { history, removeEntry, clearHistory, exportHistory, importHistory } = useHistory();
+function historyMeta(lang, entry) {
+  return [
+    entry.year,
+    entry.viaService ? `${t(lang, 'history_via')} ${entry.viaService}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export default function HistoryPage({ lang, onOpenDetail, onOpenSearch, onPrefetch }) {
+  const { history, removeEntry, restoreEntries, clearHistory, exportHistory, importHistory } =
+    useHistory();
   const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState(null);
+  const [removed, setRemoved] = useState([]);
+  const fileInputRef = useRef(null);
 
   // Un solo handler stabile condiviso da tutte le card, invece di una
   // chiusura per ogni voce della cronologia ricreata ad ogni render
   // (la cronologia può contenere fino a 100 elementi).
-  const handleRemove = useCallback((item) => removeEntry(item._key), [removeEntry]);
+  const handleRemove = useCallback(
+    (item) => {
+      const entries = removeEntry(item._key);
+      if (entries.length > 0) setRemoved(entries);
+    },
+    [removeEntry]
+  );
+
+  const handleUndo = useCallback(() => {
+    restoreEntries(removed);
+    setRemoved([]);
+  }, [restoreEntries, removed]);
 
   const handleImport = async (file) => {
     if (!file) return;
@@ -57,18 +81,22 @@ export default function HistoryPage({ lang, onOpenDetail, onPrefetch }) {
               size="small">
               {t(lang, 'settings_history_export')}
             </Button>
-            <Button component="label" startIcon={<UploadFileIcon />} size="small">
+            <Button
+              startIcon={<UploadFileIcon />}
+              onClick={() => fileInputRef.current?.click()}
+              size="small">
               {t(lang, 'settings_history_import')}
-              <input
-                type="file"
-                accept="application/json"
-                hidden
-                onChange={(e) => {
-                  handleImport(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
             </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              hidden
+              onChange={(e) => {
+                handleImport(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
           </Stack>
         }
       />
@@ -80,7 +108,16 @@ export default function HistoryPage({ lang, onOpenDetail, onPrefetch }) {
       )}
 
       {history.length === 0 ? (
-        <EmptyState title={t(lang, 'empty_history')} body={t(lang, 'empty_history_body')} />
+        <EmptyState
+          icon={<SearchRoundedIcon />}
+          title={t(lang, 'empty_history')}
+          body={t(lang, 'empty_history_body')}
+          action={
+            <Button variant="contained" onClick={onOpenSearch}>
+              {t(lang, 'search')}
+            </Button>
+          }
+        />
       ) : (
         <Box
           sx={{
@@ -99,6 +136,7 @@ export default function HistoryPage({ lang, onOpenDetail, onPrefetch }) {
                 onRemove={handleRemove}
                 removeLabel={t(lang, 'history_remove')}
                 onPrefetch={onPrefetch}
+                secondaryText={historyMeta(lang, entry)}
               />
             </Box>
           ))}
@@ -116,6 +154,18 @@ export default function HistoryPage({ lang, onOpenDetail, onPrefetch }) {
           clearHistory();
           setConfirmClear(false);
         }}
+      />
+
+      <Snackbar
+        open={removed.length > 0}
+        autoHideDuration={6000}
+        onClose={() => setRemoved([])}
+        message={t(lang, 'history_removed')}
+        action={
+          <Button color="inherit" size="small" onClick={handleUndo}>
+            {t(lang, 'undo')}
+          </Button>
+        }
       />
     </Container>
   );

@@ -3,6 +3,7 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
+  DialogActions,
   List,
   ListItemButton,
   ListItemAvatar,
@@ -12,6 +13,9 @@ import {
   Box,
   IconButton,
   Badge,
+  Button,
+  Typography,
+  Alert,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
@@ -20,6 +24,7 @@ import { fetchWatchProviders, fetchDetails } from '../api/tmdb';
 import { searchAnilistMedia, resolveAnilistForSeason } from '../api/anilist';
 import { pickPatternForItem, patternNeedsAnilist } from '../utils/customConfigParser';
 import { isSafeHttpUrl, isSafeUrlTemplate } from '../utils/urlSafety';
+import { CARD_RADIUS } from '../theme';
 import { t } from '../i18n';
 
 // Piccola funzione pura (non dipende dallo stato del componente): tenerla
@@ -83,6 +88,8 @@ function WatchOnDialog({
   item,
   settings,
   onConfirmWatch,
+  onOpenSettings,
+  lastServiceName,
   seasons,
   season,
   episode,
@@ -90,6 +97,8 @@ function WatchOnDialog({
 }) {
   const [providerData, setProviderData] = useState({ names: [], link: null });
   const [loading, setLoading] = useState(true);
+  const [providerError, setProviderError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   // Usato solo per i servizi custom: la loro disponibilità non è nota in
   // anticipo (dipende da una risoluzione AniList fatta al click).
   const [customUnavailableIds, setCustomUnavailableIds] = useState(() => new Set());
@@ -111,6 +120,7 @@ function WatchOnDialog({
   useEffect(() => {
     if (!open || !item) return;
     setCustomUnavailableIds(new Set());
+    setProviderError(false);
 
     if (mainstreamActive.length === 0) {
       // Nessun servizio mainstream selezionato: nessuna chiamata TMDb da
@@ -124,11 +134,19 @@ function WatchOnDialog({
     const tmdbType = item.mediaType === 'anime' ? 'tv' : item.mediaType;
     fetchWatchProviders(item.id, tmdbType)
       .then(setProviderData)
+      .catch(() => setProviderError(true))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, item]);
+  }, [open, item, retryNonce]);
 
   if (!item) return null;
+
+  const hasServices = mainstreamActive.length > 0 || customActive.length > 0;
+  const episodeContext =
+    item.mediaType !== 'movie' && season != null && episode != null
+      ? `S${season} · E${episode}`
+      : null;
+  const context = [item.title, episodeContext].filter(Boolean).join(' · ');
 
   const isMainstreamAvailable = (svc) => {
     const names = MAINSTREAM_TMDB_PROVIDER_NAMES[svc.id] || [];
@@ -219,9 +237,22 @@ function WatchOnDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        {t(lang, 'watch_on_dialog_title')}
-        <IconButton onClick={onClose} size="small">
+      <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="span" variant="h6" sx={{ display: 'block', lineHeight: 1.35 }}>
+            {t(lang, 'watch_on_dialog_title')}
+          </Typography>
+          {context && (
+            <Typography
+              component="p"
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.25, fontWeight: 400, lineHeight: 1.45 }}>
+              {context}
+            </Typography>
+          )}
+        </Box>
+        <IconButton onClick={onClose} size="small" aria-label={t(lang, 'close')}>
           <CloseRoundedIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -230,50 +261,137 @@ function WatchOnDialog({
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress size={28} />
           </Box>
+        ) : !hasServices ? (
+          <Box sx={{ py: 2, textAlign: 'center' }}>
+            <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600 }}>
+              {t(lang, 'watch_on_setup_title')}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.5, mb: 2, mx: 'auto', maxWidth: 340, lineHeight: 1.6 }}>
+              {t(lang, 'watch_on_setup_body')}
+            </Typography>
+            <Button
+              variant="contained"
+              onClick={() => {
+                onClose();
+                onOpenSettings();
+              }}>
+              {t(lang, 'watch_on_setup_action')}
+            </Button>
+          </Box>
         ) : (
-          <List disablePadding>
-            {mainstreamActive.map((svc) => {
-              const isUnavailable = !isMainstreamAvailable(svc);
-              return (
-                <ListItemButton
-                  key={svc.id}
-                  onClick={() => handlePickMainstream(svc)}
-                  disabled={isUnavailable}
-                  sx={{ borderRadius: '10px', mb: 0.5, opacity: isUnavailable ? 0.7 : 1 }}
-                >
-                  <ListItemAvatar>{renderAvatar(svc, isUnavailable, false, svc.color)}</ListItemAvatar>
-                  <ListItemText
-                    primary={svc.name}
-                    secondary={isUnavailable ? t(lang, 'watch_on_not_found') : undefined}
-                    secondaryTypographyProps={{ color: 'error.main' }}
-                  />
-                </ListItemButton>
-              );
-            })}
-            {customActive.map((svc) => {
-              const isUnavailable = customUnavailableIds.has(svc.id);
-              const isResolving = resolvingId === svc.id;
-              return (
-                <ListItemButton
-                  key={svc.id}
-                  onClick={() => handlePickCustom(svc)}
-                  disabled={isResolving}
-                  sx={{ borderRadius: '10px', mb: 0.5 }}
-                >
-                  <ListItemAvatar>
-                    {renderAvatar(svc, isUnavailable, isResolving, 'secondary.main')}
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={svc.name}
-                    secondary={isUnavailable ? t(lang, 'watch_on_not_found') : svc.baseUrl}
-                    secondaryTypographyProps={isUnavailable ? { color: 'error.main' } : undefined}
-                  />
-                </ListItemButton>
-              );
-            })}
-          </List>
+          <>
+            {providerError && (
+              <Alert
+                severity="warning"
+                sx={{ mb: 1.5 }}
+                action={
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => setRetryNonce((value) => value + 1)}>
+                    {t(lang, 'retry')}
+                  </Button>
+                }>
+                {t(lang, 'watch_on_check_error')}
+              </Alert>
+            )}
+            <List disablePadding>
+              {mainstreamActive.map((svc) => {
+                // Se la verifica TMDb è fallita non sappiamo se il servizio
+                // è disponibile: la riga resta utilizzabile (ricerca per
+                // titolo) e lo stato lo dice, invece di dichiarare "non
+                // trovato" senza prove.
+                const isUnavailable = !providerError && !isMainstreamAvailable(svc);
+                const isLastUsed = Boolean(lastServiceName) && svc.name === lastServiceName;
+                const status = [
+                  isUnavailable
+                    ? t(lang, 'watch_on_not_found')
+                    : providerError
+                    ? t(lang, 'watch_on_not_checked')
+                    : t(lang, 'watch_on_available'),
+                  isLastUsed ? t(lang, 'watch_on_last_used') : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <ListItemButton
+                    key={svc.id}
+                    onClick={() => handlePickMainstream(svc)}
+                    aria-disabled={isUnavailable || undefined}
+                    autoFocus={isLastUsed && !isUnavailable}
+                    sx={{
+                      borderRadius: `${CARD_RADIUS}px`,
+                      mb: 0.5,
+                      opacity: isUnavailable ? 0.7 : 1,
+                    }}>
+                    <ListItemAvatar aria-hidden>
+                      {renderAvatar(svc, isUnavailable, false, svc.color)}
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={svc.name}
+                      secondary={status}
+                      secondaryTypographyProps={{
+                        color: isUnavailable ? 'error.main' : 'text.secondary',
+                      }}
+                    />
+                  </ListItemButton>
+                );
+              })}
+              {customActive.map((svc) => {
+                const isUnavailable = customUnavailableIds.has(svc.id);
+                const isResolving = resolvingId === svc.id;
+                const isLastUsed = Boolean(lastServiceName) && svc.name === lastServiceName;
+                const status = [
+                  isUnavailable ? t(lang, 'watch_on_not_found') : svc.baseUrl,
+                  isLastUsed ? t(lang, 'watch_on_last_used') : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <ListItemButton
+                    key={svc.id}
+                    onClick={() => handlePickCustom(svc)}
+                    disabled={isResolving}
+                    autoFocus={isLastUsed && !isUnavailable}
+                    sx={{ borderRadius: `${CARD_RADIUS}px`, mb: 0.5 }}>
+                    <ListItemAvatar aria-hidden>
+                      {renderAvatar(svc, isUnavailable, isResolving, 'secondary.main')}
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={svc.name}
+                      secondary={status}
+                      secondaryTypographyProps={isUnavailable ? { color: 'error.main' } : undefined}
+                    />
+                  </ListItemButton>
+                );
+              })}
+            </List>
+            {mainstreamActive.length > 0 && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                component="p"
+                sx={{ mt: 1.5, lineHeight: 1.6 }}>
+                {t(lang, 'watch_on_mainstream_note')}
+              </Typography>
+            )}
+          </>
         )}
       </DialogContent>
+      <DialogActions sx={{ px: 2, py: 1.5 }}>
+        <Button
+          size="small"
+          color="inherit"
+          onClick={() => {
+            onClose();
+            onOpenSettings();
+          }}>
+          {t(lang, 'watch_on_manage')}
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 }

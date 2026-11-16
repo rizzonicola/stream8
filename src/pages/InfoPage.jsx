@@ -1,6 +1,7 @@
 import { Container, Typography, Box, Link, Stack, Divider } from '@mui/material';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import PageHeader from '../components/ui/PageHeader';
+import { FONT_MONO } from '../theme';
 import { t } from '../i18n';
 
 const LICENSES = [
@@ -50,8 +51,8 @@ function CodeBlock({ children }) {
         color: '#EAF3F1',
         border: '1px solid',
         borderColor: 'divider',
-        fontFamily: '"Roboto Mono", ui-monospace, monospace',
-        fontSize: 12.5,
+        fontFamily: FONT_MONO,
+        fontSize: 13,
         lineHeight: 1.7,
         overflowX: 'auto',
       }}>
@@ -88,8 +89,8 @@ function PlaceholderRow({ code, description }) {
       <Box
         component="code"
         sx={{
-          fontFamily: '"Roboto Mono", ui-monospace, monospace',
-          fontSize: 12.5,
+          fontFamily: FONT_MONO,
+          fontSize: 13,
           fontWeight: 600,
           color: 'primary.main',
           bgcolor: 'action.hover',

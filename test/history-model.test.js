@@ -6,6 +6,7 @@ import {
   mergeHistories,
   normalizeHistory,
   pruneOldTombstones,
+  restoreEntries,
   showKey,
 } from '../src/utils/historyModel.js';
 
@@ -33,6 +34,16 @@ test('normalizeHistory tiene la visione più recente per chiave e compatta i cam
   assert.equal(result[0].title, 'Aggiornato');
   assert.equal(result[0].watchedAt, 200);
   assert.equal('overview' in result[0], false);
+});
+
+test('restoreEntries annulla una rimozione e scarta il tombstone', () => {
+  const entry = normalizeHistory([{ ...base, watchedAt: 200 }])[0];
+  const tombstone = { _key: entryKey(base), watchedAt: 300, deleted: true };
+  const result = restoreEntries([tombstone], [entry]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0]._key, entryKey(base));
+  assert.equal(result[0].watchedAt, 200);
+  assert.equal(result[0].deleted, false);
 });
 
 test('normalizeHistory scarta voci prive di identità valida', () => {

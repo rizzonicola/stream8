@@ -8,7 +8,7 @@ import {
   mergeHistories,
   normalizeHistory,
   pruneOldTombstones,
-  showKey,
+  restoreEntries as mergeRestoredEntries,
 } from '../utils/historyModel';
 import { useConsent } from './ConsentContext';
 import { useSettings } from './SettingsContext';
@@ -178,7 +178,9 @@ export function HistoryProvider({ children }) {
 
   const removeEntry = useCallback(
     (key) => {
-      if (!key) return;
+      if (!key) return [];
+      const removed = rawHistoryRef.current.filter((e) => !isTombstone(e) && e._key === key);
+      if (removed.length === 0) return [];
       const tombstone = { _key: key, watchedAt: Date.now(), deleted: true };
       const next = normalizeHistory([
         tombstone,
@@ -187,30 +189,20 @@ export function HistoryProvider({ children }) {
       setRaw(next);
       log('voce cancellata (tombstone creato):', key);
       if (syncSettingsRef.current.enabled) pushDirect(next);
+      return removed;
     },
     [setRaw, pushDirect]
   );
 
-  // La card raggruppata in Home rappresenta l'intera serie: rimuoverla deve
-  // creare un tombstone per ogni episodio visibile, non solo per l'ultimo.
-  const removeShow = useCallback(
-    (item) => {
-      const key = showKey(item);
-      if (!key) return;
-      const keys = new Set(
-        rawHistoryRef.current
-          .filter((e) => !isTombstone(e) && showKey(e) === key)
-          .map((e) => e._key)
-      );
-      if (keys.size === 0) return;
-      const now = Date.now();
-      const tombstones = [...keys].map((_key) => ({ _key, watchedAt: now, deleted: true }));
-      const next = normalizeHistory([
-        ...tombstones,
-        ...rawHistoryRef.current.filter((e) => !keys.has(e._key)),
-      ]);
+  // L'undo deve annullare anche la propagazione della cancellazione: la voce
+  // rientra con il suo watchedAt originale e il tombstone sparisce.
+  const restoreEntries = useCallback(
+    (entries) => {
+      const list = Array.isArray(entries) ? entries.filter((e) => e && !isTombstone(e)) : [];
+      if (list.length === 0) return;
+      const next = mergeRestoredEntries(rawHistoryRef.current, list);
       setRaw(next);
-      log('serie cancellata (tombstone creati):', keys.size);
+      log('voci ripristinate:', list.length);
       if (syncSettingsRef.current.enabled) pushDirect(next);
     },
     [setRaw, pushDirect]
@@ -273,7 +265,7 @@ export function HistoryProvider({ children }) {
       syncNow,
       addEntry,
       removeEntry,
-      removeShow,
+      restoreEntries,
       clearHistory,
       exportHistory,
       importHistory,
@@ -284,7 +276,7 @@ export function HistoryProvider({ children }) {
       syncNow,
       addEntry,
       removeEntry,
-      removeShow,
+      restoreEntries,
       clearHistory,
       exportHistory,
       importHistory,

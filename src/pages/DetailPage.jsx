@@ -5,16 +5,15 @@ import {
   Typography,
   Button,
   IconButton,
-  Chip,
   Stack,
   Select,
   MenuItem,
   Avatar,
   Skeleton,
+  Alert,
   alpha,
 } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import {
@@ -33,6 +32,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useHistory } from '../context/HistoryContext';
 import { useConnectionHints } from '../hooks/useConnectionHints';
 import WatchOnDialog from '../components/WatchOnDialog';
+import { CARD_RADIUS, RATING_GOLD } from '../theme';
 import { MAINSTREAM_SEARCH_PATTERN } from '../utils/streamingServices';
 import { buildCustomUrl, pickPatternForItem } from '../utils/customConfigParser';
 import { parseHttpUrl } from '../utils/urlSafety';
@@ -50,16 +50,25 @@ const ELLIPSIS_SX = {
   whiteSpace: 'nowrap',
 };
 
-export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisodeChange }) {
+export default function DetailPage({
+  lang,
+  params,
+  seed,
+  onBack,
+  onOpenSettings,
+  onSeasonEpisodeChange,
+}) {
   const { mediaType, id } = params;
   const { settings } = useSettings();
-  const { addEntry } = useHistory();
+  const { addEntry, history } = useHistory();
   const connection = useConnectionHints();
   const lowData = connection.saveData || /2g/.test(connection.effectiveType);
 
   const [details, setDetails] = useState(seed || { mediaType, id, title: '', overview: '' });
   const [cast, setCast] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [seasons, setSeasons] = useState([]);
   const [episodes, setEpisodes] = useState([]);
   // Se si arriva da un episodio della cronologia (o da un URL già
@@ -79,41 +88,51 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     const tmdbLang = tmdbLangCode(lang);
 
     async function load() {
-      const [full, castList] = await Promise.all([
-        fetchDetails(id, tmdbType, tmdbLang).catch(() => null),
-        fetchCredits(id, tmdbType, tmdbLang),
-      ]);
-      if (cancelled) return;
+      try {
+        const [full, castList] = await Promise.all([
+          fetchDetails(id, tmdbType, tmdbLang).catch(() => null),
+          fetchCredits(id, tmdbType, tmdbLang).catch(() => []),
+        ]);
+        if (cancelled) return;
 
-      if (full) setDetails({ ...full, mediaType });
-      setCast(castList);
+        if (!full) setLoadError(true);
+        if (full) setDetails({ ...full, mediaType });
+        setCast(castList);
 
-      // TMDb include già l'elenco delle stagioni nella risposta di
-      // dettaglio: nessuna richiesta separata necessaria.
-      const seasonList = isSeries ? full?.seasons || [] : [];
-      if (isSeries && seasonList.length > 0) {
-        setSeasons(seasonList);
-        // Se l'episodio/stagione richiesti (cronologia o URL) esistono
-        // ancora tra quelli disponibili, si riparte esattamente da lì;
-        // altrimenti si ripiega sulla prima stagione come prima.
-        const requestedSeason = seasonList.some((s) => s.seasonNumber === params.season)
-          ? params.season
-          : seasonList[0].seasonNumber;
-        setSeason(requestedSeason);
-        latestSeasonRequest.current = requestedSeason;
-        const eps = await fetchSeasonEpisodes(id, requestedSeason, tmdbLang);
-        if (!cancelled && latestSeasonRequest.current === requestedSeason) {
-          setEpisodes(eps);
-          const requestedEpisode = eps.some((e) => e.episodeNumber === params.episode)
-            ? params.episode
-            : eps[0]?.episodeNumber || 1;
-          setEpisode(requestedEpisode);
+        // TMDb include già l'elenco delle stagioni nella risposta di
+        // dettaglio: nessuna richiesta separata necessaria.
+        const seasonList = isSeries ? full?.seasons || [] : [];
+        if (isSeries && seasonList.length > 0) {
+          setSeasons(seasonList);
+          // Se l'episodio/stagione richiesti (cronologia o URL) esistono
+          // ancora tra quelli disponibili, si riparte esattamente da lì;
+          // altrimenti si ripiega sulla prima stagione come prima.
+          const requestedSeason = seasonList.some((s) => s.seasonNumber === params.season)
+            ? params.season
+            : seasonList[0].seasonNumber;
+          setSeason(requestedSeason);
+          latestSeasonRequest.current = requestedSeason;
+          const eps = await fetchSeasonEpisodes(id, requestedSeason, tmdbLang);
+          if (!cancelled && latestSeasonRequest.current === requestedSeason) {
+            setEpisodes(eps);
+            const requestedEpisode = eps.some((e) => e.episodeNumber === params.episode)
+              ? params.episode
+              : eps[0]?.episodeNumber || 1;
+            setEpisode(requestedEpisode);
+          }
         }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('[Stream8 Detail] caricamento fallito:', error);
+          setLoadError(true);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      if (!cancelled) setLoading(false);
     }
 
     load();
@@ -121,7 +140,7 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, mediaType, lang]);
+  }, [id, mediaType, lang, attempt]);
 
   // Mantiene l'URL sincronizzato con la selezione corrente, così tornando
   // indietro (anche dopo che il browser ha eventualmente ricaricato la
@@ -131,6 +150,24 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
     if (!isSeries || seasons.length === 0) return;
     onSeasonEpisodeChange?.(season, episode);
   }, [isSeries, seasons.length, season, episode, onSeasonEpisodeChange]);
+
+  // La cronologia è già ordinata dalla più recente: la prima voce con un
+  // servizio è quello usato l'ultima volta per questo titolo.
+  const lastHistoryEntry = useMemo(
+    () => history.find((e) => e.mediaType === mediaType && e.id === id && e.viaService),
+    [history, mediaType, id]
+  );
+  const lastServiceName = lastHistoryEntry?.viaService;
+
+  // Aprire una card dalla cronologia significa "riprendi da qui": il dialog
+  // si apre da solo e mette a fuoco l'ultimo servizio usato. Una sola volta
+  // per titolo, anche se lo state del browser viene riletto ad ogni render.
+  const autoOpenedWatchRef = useRef(false);
+  useEffect(() => {
+    if (autoOpenedWatchRef.current || !seed?.viaService) return;
+    autoOpenedWatchRef.current = true;
+    setWatchOpen(true);
+  }, [seed]);
 
   const handleSeasonChange = async (newSeason) => {
     setSeason(newSeason);
@@ -348,14 +385,18 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
               px: 1.25,
               py: 0.5,
               borderRadius: '8px',
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
+              bgcolor: (theme) => alpha(theme.palette.background.paper, 0.86),
+              color: 'text.primary',
+              border: '1px solid',
+              borderColor: 'divider',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
               display: 'flex',
               alignItems: 'center',
               gap: 0.5,
             }}
           >
-            <StarRoundedIcon sx={{ fontSize: 17 }} />
+            <StarRoundedIcon sx={{ fontSize: 17, color: RATING_GOLD }} />
             <Typography variant="subtitle2" fontWeight={700}>
               {details.voteAverage.toFixed(1)}
             </Typography>
@@ -382,7 +423,7 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
                 flexShrink: 0,
                 aspectRatio: '2 / 3',
                 objectFit: 'cover',
-                borderRadius: '10px',
+                borderRadius: `${CARD_RADIUS}px`,
                 border: '1px solid',
                 borderColor: 'divider',
                 boxShadow: (theme) =>
@@ -396,10 +437,31 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {loading && !details.title ? (
               <Skeleton variant="text" width="70%" height={56} sx={{ mb: 1 }} />
-            ) : (
-              <Typography variant="h3" sx={{ fontSize: { xs: 30, md: 42 }, mb: 1 }}>
+            ) : details.title ? (
+              <Typography
+                component="h1"
+                variant="h3"
+                sx={{ fontSize: { xs: 30, md: 42 }, mb: 1 }}>
                 {details.title}
               </Typography>
+            ) : null}
+
+            {loadError && (
+              <Alert
+                severity="error"
+                sx={{ mb: 2, maxWidth: '68ch' }}
+                action={
+                  <Button color="inherit" size="small" onClick={() => setAttempt((v) => v + 1)}>
+                    {t(lang, 'retry')}
+                  </Button>
+                }>
+                <Typography variant="subtitle2" component="p">
+                  {t(lang, 'detail_load_error_title')}
+                </Typography>
+                <Typography variant="body2" component="p">
+                  {t(lang, 'detail_load_error_body')}
+                </Typography>
+              </Alert>
             )}
 
             {metaItems.length > 0 && (
@@ -431,26 +493,12 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
             )}
 
             {details.genreNames?.length > 0 && (
-              <Stack
-                direction="row"
-                spacing={1}
-                flexWrap="wrap"
-                useFlexGap
-                sx={{ mb: 2, rowGap: 1 }}>
-                {details.genreNames.map((g) => (
-                  <Chip
-                    key={g}
-                    label={g}
-                    size="small"
-                    variant="outlined"
-                    sx={{
-                      borderColor: 'divider',
-                      color: 'text.secondary',
-                      bgcolor: 'transparent',
-                    }}
-                  />
-                ))}
-              </Stack>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mb: 2, lineHeight: 1.6 }}>
+                {details.genreNames.join(' · ')}
+              </Typography>
             )}
 
             {loading && !details.overview ? (
@@ -545,7 +593,6 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
             <Button
               variant="contained"
               size="large"
-              startIcon={<PlayArrowRoundedIcon />}
               onClick={() => setWatchOpen(true)}
               disabled={!details.title}
               sx={{ mt: 3 }}
@@ -557,7 +604,7 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
 
         {cast.length > 0 && (
           <Box sx={{ mt: { xs: 5, sm: 6 } }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>
+            <Typography variant="h5" component="h2" sx={{ mb: 2, fontSize: '1.125rem' }}>
               {t(lang, 'cast_title')}
             </Typography>
             <Box
@@ -571,12 +618,13 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
               }}
             >
               {cast.map((person) => (
-                <Box key={person.id} sx={{ width: 96, flexShrink: 0, textAlign: 'center' }}>
+                <Box key={person.id} sx={{ width: 116, flexShrink: 0, textAlign: 'center' }}>
                   <Avatar
                     src={posterUrl(person.profilePath, 'w185') || undefined}
-                    alt={person.name}
+                    alt=""
+                    aria-hidden
                     imgProps={{ loading: 'lazy', decoding: 'async' }}
-                    sx={{ width: 72, height: 72, mx: 'auto', mb: 1 }}
+                    sx={{ width: 88, height: 88, mx: 'auto', mb: 1 }}
                   >
                     {person.name?.[0]}
                   </Avatar>
@@ -617,7 +665,9 @@ export default function DetailPage({ lang, params, seed, onBack, onSeasonEpisode
         item={details}
         settings={settings}
         onClose={closeWatchDialog}
+        onOpenSettings={onOpenSettings}
         onConfirmWatch={handleConfirmWatch}
+        lastServiceName={lastServiceName}
         seasons={seasons}
         season={season}
         episode={episode}

@@ -17,10 +17,11 @@ import {
  * i marchi e le opere grafiche dei servizi richiedono un'autorizzazione che
  * il progetto non ha. Il nome resta un riferimento identificativo.
  */
-export default function ServiceChoiceGrid({ services, selected, onToggle, dense = false }) {
+export default function ServiceChoiceGrid({ services, selected, onToggle, dense = false, label }) {
   return (
     <Box
       role="group"
+      aria-label={label}
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },

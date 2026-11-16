@@ -5,6 +5,10 @@ import {
   Button,
   CircularProgress,
   Container,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   IconButton,
   LinearProgress,
   MenuItem,
@@ -19,6 +23,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { t, tmdbLangCode } from '../i18n';
 import { searchMulti } from '../api/tmdb';
 import MediaCard from '../components/MediaCard';
@@ -160,6 +165,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
   const [results, setResults] = useState(() => initialCache?.items ?? []);
   const [page, setPage] = useState(() => initialCache?.page ?? 0);
   const [totalPages, setTotalPages] = useState(() => initialCache?.totalPages ?? 0);
+  const [totalResults, setTotalResults] = useState(() => initialCache?.totalResults ?? 0);
   const [resultsQuery, setResultsQuery] = useState(initialCache ? initial.q : '');
   const [status, setStatus] = useState(
     initialCache
@@ -170,6 +176,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
   );
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Cambiare questo contatore forza l'effetto di ricerca a ripartire subito
   // (Invio, "Riprova", back/forward), saltando il debounce.
   const [searchNonce, setSearchNonce] = useState(0);
@@ -224,6 +231,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
     setResults(entry.items);
     setPage(entry.page);
     setTotalPages(entry.totalPages);
+    setTotalResults(entry.totalResults ?? 0);
     setResultsQuery(committedQuery);
     setStatus('success');
     setLoadMoreError(false);
@@ -238,6 +246,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
     setResults([]);
     setPage(0);
     setTotalPages(0);
+    setTotalResults(0);
     setResultsQuery('');
     setStatus('idle');
     setLoadingMore(false);
@@ -295,6 +304,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
           items: mergeSearchResults([], loadedPages.flatMap((result) => result.items)),
           page: Math.max(...loadedPages.map((result) => result.page)),
           totalPages: Math.max(...loadedPages.map((result) => result.totalPages)),
+          totalResults: Math.max(...loadedPages.map((result) => result.totalResults)),
         };
         writeResultCache(q, lang, entry);
         applyResultSet(entry, q);
@@ -411,6 +421,25 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
     setFilters({ ...DEFAULT_SEARCH_FILTERS });
   }, []);
 
+  // Nel dialog "Filtri" il tipo resta fuori: qui si azzerano solo anno,
+  // voto e ordinamento.
+  const clearSecondaryFilters = useCallback(() => {
+    setFilters((current) =>
+      normalizeSearchFilters({
+        ...current,
+        year: DEFAULT_SEARCH_FILTERS.year,
+        rating: DEFAULT_SEARCH_FILTERS.rating,
+        sort: DEFAULT_SEARCH_FILTERS.sort,
+      })
+    );
+  }, []);
+
+  const resetSearch = useCallback(() => {
+    setQuery('');
+    clearFilters();
+    inputRef.current?.focus({ preventScroll: true });
+  }, [clearFilters]);
+
   const retrySearch = useCallback(() => {
     skipDebounceRef.current = true;
     setStatus('loading');
@@ -457,6 +486,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
         items: mergeSearchResults(results, loadedPages.flatMap((result) => result.items)),
         page: Math.max(...loadedPages.map((result) => result.page)),
         totalPages: Math.max(...loadedPages.map((result) => result.totalPages)),
+        totalResults: Math.max(...loadedPages.map((result) => result.totalResults)),
       };
       writeResultCache(resultsQuery, langRef.current, entry);
       setResults(entry.items);
@@ -480,9 +510,29 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
   );
 
   const filtersActive = !searchFiltersEqual(filters, DEFAULT_SEARCH_FILTERS);
+  const secondaryFilterCount = ['year', 'rating', 'sort'].filter(
+    (key) => filters[key] !== DEFAULT_SEARCH_FILTERS[key]
+  ).length;
   const trimmedQuery = sanitizeSearchQuery(query);
   const waitingForMinLength = trimmedQuery.length < SEARCH_MIN_QUERY_LENGTH;
   const hasMore = page > 0 && page < totalPages;
+
+  const resultWord =
+    visibleResults.length === 1
+      ? t(lang, 'search_result_one')
+      : t(lang, 'search_results_count');
+  // TMDb conta tutti i risultati della query; l'app ne ha caricati solo una
+  // parte. Il conteggio non deve far credere che i due numeri coincidano.
+  const loadedLabel = `${results.length} ${t(lang, 'search_count_of')} ${totalResults} ${t(
+    lang,
+    'search_loaded_short'
+  )}`;
+  const countLabel =
+    !totalResults || totalResults === results.length
+      ? `${visibleResults.length} ${resultWord}`
+      : filtersActive
+        ? `${visibleResults.length} ${resultWord} · ${loadedLabel}`
+        : loadedLabel;
 
   const typeOptions = useMemo(
     () => [
@@ -584,9 +634,9 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
       </Box>
 
       <Stack
-        direction={{ xs: 'column', md: 'row' }}
+        direction={{ xs: 'column', sm: 'row' }}
         spacing={1.25}
-        alignItems={{ xs: 'stretch', md: 'center' }}
+        alignItems={{ xs: 'stretch', sm: 'center' }}
         sx={{ mt: 2 }}>
         <ToggleButtonGroup
           exclusive
@@ -614,44 +664,56 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
           ))}
         </ToggleButtonGroup>
 
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          flexWrap="wrap"
-          sx={{ flex: 1, minWidth: 0 }}>
-          <FilterSelect
-            label={t(lang, 'search_filter_year')}
-            value={filters.year}
-            options={yearOptions}
-            onChange={(value) => updateFilter('year', value)}
-            sx={{ flex: '1 1 116px', minWidth: 0 }}
-          />
-          <FilterSelect
-            label={t(lang, 'search_filter_rating')}
-            value={filters.rating}
-            options={ratingOptions}
-            onChange={(value) => updateFilter('rating', value)}
-            sx={{ flex: '1 1 104px', minWidth: 0 }}
-          />
-          <FilterSelect
-            label={t(lang, 'search_filter_sort')}
-            value={filters.sort}
-            options={sortOptions}
-            onChange={(value) => updateFilter('sort', value)}
-            sx={{ flex: '1 1 120px', minWidth: 0 }}
-          />
-        </Stack>
+        <Box sx={{ flex: 1 }} />
 
-        {filtersActive && (
-          <Button
-            size="small"
-            onClick={clearFilters}
-            sx={{ flexShrink: 0, alignSelf: { xs: 'flex-start', md: 'center' } }}>
+        <Button
+          variant="outlined"
+          startIcon={<TuneRoundedIcon />}
+          onClick={() => setFiltersOpen(true)}
+          aria-haspopup="dialog"
+          sx={{ flexShrink: 0, alignSelf: { xs: 'stretch', sm: 'center' } }}>
+          {t(lang, 'search_filters')}
+          {secondaryFilterCount > 0 ? ` (${secondaryFilterCount})` : ''}
+        </Button>
+      </Stack>
+
+      <Dialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        fullWidth
+        maxWidth="xs">
+        <DialogTitle>{t(lang, 'search_filters')}</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <FilterSelect
+              label={t(lang, 'search_filter_year')}
+              value={filters.year}
+              options={yearOptions}
+              onChange={(value) => updateFilter('year', value)}
+            />
+            <FilterSelect
+              label={t(lang, 'search_filter_rating')}
+              value={filters.rating}
+              options={ratingOptions}
+              onChange={(value) => updateFilter('rating', value)}
+            />
+            <FilterSelect
+              label={t(lang, 'search_filter_sort')}
+              value={filters.sort}
+              options={sortOptions}
+              onChange={(value) => updateFilter('sort', value)}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, justifyContent: 'space-between' }}>
+          <Button onClick={clearSecondaryFilters} disabled={secondaryFilterCount === 0}>
             {t(lang, 'search_clear_filters')}
           </Button>
-        )}
-      </Stack>
+          <Button variant="contained" onClick={() => setFiltersOpen(false)}>
+            {t(lang, 'search_filters_done')}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <LinearProgress
         sx={{
@@ -693,13 +755,7 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
                 color="text.secondary"
                 role="status"
                 aria-live="polite">
-                {status === 'loading'
-                  ? t(lang, 'search_loading')
-                  : `${visibleResults.length} ${
-                      visibleResults.length === 1
-                        ? t(lang, 'search_result_one')
-                        : t(lang, 'search_results_count')
-                    }`}
+                {status === 'loading' ? t(lang, 'search_loading') : countLabel}
               </Typography>
             </Stack>
 
@@ -710,13 +766,15 @@ export default function SearchPage({ lang, path, onOpenDetail, onPrefetch, repla
                 <EmptyState
                   icon={<SearchOffRoundedIcon />}
                   title={t(lang, 'search_no_results_title')}
-                  body={t(lang, 'search_no_results_body')}
+                  body={
+                    filtersActive && results.length > 0
+                      ? t(lang, 'search_no_results_loaded_body')
+                      : t(lang, 'search_no_results_body')
+                  }
                   action={
-                    filtersActive ? (
-                      <Button variant="outlined" onClick={clearFilters}>
-                        {t(lang, 'search_clear_filters')}
-                      </Button>
-                    ) : undefined
+                    <Button variant="outlined" onClick={resetSearch}>
+                      {t(lang, 'search_clear')}
+                    </Button>
                   }
                 />
               )

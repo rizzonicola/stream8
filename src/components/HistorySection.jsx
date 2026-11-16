@@ -2,7 +2,7 @@ import { memo } from 'react';
 import HorizontalList from './HorizontalList';
 import { t } from '../i18n';
 
-function HistorySection({ lang, history, onSelect, onRemove, onPrefetch }) {
+function HistorySection({ lang, history, onSelect, onPrefetch }) {
   if (!history || history.length === 0) return null;
 
   return (
@@ -11,8 +11,6 @@ function HistorySection({ lang, history, onSelect, onRemove, onPrefetch }) {
       title={t(lang, 'section_history')}
       items={history}
       onSelect={onSelect}
-      onRemove={onRemove}
-      removeLabel={t(lang, 'history_remove')}
       onPrefetch={onPrefetch}
     />
   );

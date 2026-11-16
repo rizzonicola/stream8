@@ -30,10 +30,11 @@ import SyncSettings from '../components/SyncSettings';
 import PageHeader from '../components/ui/PageHeader';
 import SectionCard from '../components/ui/SectionCard';
 import ServiceChoiceGrid from '../components/ui/ServiceChoiceGrid';
+import LanguageSelect from '../components/ui/LanguageSelect';
 import ToggleRow from '../components/ui/ToggleRow';
 import EmptyState from '../components/ui/EmptyState';
 import { buildShareUrl } from '../utils/shareSettings';
-import { t, SUPPORTED_LANGS } from '../i18n';
+import { t } from '../i18n';
 
 export default function SettingsPage({ lang }) {
   const {
@@ -88,10 +89,17 @@ export default function SettingsPage({ lang }) {
 
       <SectionCard title={t(lang, 'settings_services')} sx={{ mb: 2 }}>
         <ServiceChoiceGrid
+          label={t(lang, 'settings_services')}
           services={MAINSTREAM_SERVICES}
           selected={settings.selectedMainstream}
           onToggle={toggleMainstream}
         />
+        {settings.selectedMainstream.length === 0 &&
+          settings.customServices.length === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2, lineHeight: 1.6 }}>
+              {t(lang, 'settings_services_empty')}
+            </Typography>
+          )}
       </SectionCard>
 
       <SectionCard
@@ -198,20 +206,12 @@ export default function SettingsPage({ lang }) {
             <MenuItem value="amoled">{t(lang, 'theme_amoled')}</MenuItem>
           </TextField>
 
-          <TextField
-            select
-            size="small"
-            fullWidth
-            label={t(lang, 'settings_language')}
+          <LanguageSelect
+            lang={lang}
             value={settings.language}
-            onChange={(e) => setLanguage(e.target.value)}>
-            <MenuItem value="auto">{t(lang, 'lang_auto')}</MenuItem>
-            {SUPPORTED_LANGS.map((l) => (
-              <MenuItem key={l} value={l}>
-                {t(lang, `lang_${l}`)}
-              </MenuItem>
-            ))}
-          </TextField>
+            onChange={setLanguage}
+            sx={{ width: '100%' }}
+          />
         </Box>
       </SectionCard>
 
@@ -246,6 +246,7 @@ export default function SettingsPage({ lang }) {
             value={shareUrl}
             fullWidth
             size="small"
+            label={t(lang, 'share_settings_url_label')}
             InputProps={{
               readOnly: true,
               endAdornment: (
