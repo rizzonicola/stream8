@@ -2,19 +2,19 @@
 // -------------------------
 // Obiettivo: lo "shell" dell'app (HTML, manifest, icone — tutto ciò che ha
 // un nome di file fisso) viene precaricato all'installazione, così anche la
-// primissima apertura offline dopo l'installazione funziona. I file
-// JS/CSS generati dalla build (nomi con hash, sconosciuti a priori) vengono
-// invece messi in cache "al volo" alla prima richiesta reale, con strategia
-// stale-while-revalidate: dalla seconda visita in poi lo shell si apre
-// istantaneamente, mentre in background si verifica se c'è una versione più
-// recente. I dati dinamici (chiamate a TMDb) non vengono MAI cachati:
-// passano sempre e solo in rete, per restare aggiornati.
+// primissima apertura offline dopo l'installazione funziona. Le navigazioni
+// vanno sempre prima in rete (la cache è solo il fallback offline), così dopo
+// un deploy non si serve un index.html vecchio che punta a chunk JS rimossi.
+// I file JS/CSS generati dalla build (nomi con hash, sconosciuti a priori)
+// vengono invece messi in cache "al volo" alla prima richiesta reale, con
+// strategia stale-while-revalidate. I dati dinamici (chiamate a TMDb) non
+// vengono MAI cachati: passano sempre e solo in rete, per restare aggiornati.
 //
 // IMPORTANTE: ad ogni deploy con modifiche, incrementa CACHE_NAME (es. v1 →
 // v2). Senza questo passaggio gli utenti che hanno già installato la PWA
 // continuerebbero a vedere la shell precedente finché la cache non scade.
 
-const CACHE_NAME = 'stream8-shell-v5';
+const CACHE_NAME = 'stream8-shell-v6';
 
 // Solo asset statici: le risposte a richieste `fetch()` generiche (API,
 // documenti, dati) non devono finire nella cache dello shell. Le richieste
@@ -77,27 +77,25 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Navigazioni (cambi di pagina/route dell'app, SPA): mostra subito la shell
-  // in cache (avvio istantaneo) e aggiornala in background per la visita
-  // successiva. Alla prima visita, o se la rete fallisce, si usa la rete.
+  // Navigazioni (cambi di pagina/route dell'app, SPA): sempre prima la rete,
+  // così la shell appena pubblicata non convive con chunk JS di un deploy
+  // precedente (che possono non esistere più e lasciare la pagina vuota).
+  // La shell in cache serve solo come fallback offline.
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match('/index.html');
-        const network = fetch(request)
-          .then(async (response) => {
-            if (response && response.status === 200 && !response.redirected) {
-              try {
-                await cache.put('/index.html', response.clone());
-              } catch {
-                // Quota o storage non disponibile: vale la risposta di rete.
-              }
+      fetch(request)
+        .then(async (response) => {
+          if (response && response.status === 200 && !response.redirected) {
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              await cache.put('/index.html', response.clone());
+            } catch {
+              // Quota o storage non disponibile: vale la risposta di rete.
             }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match('/index.html')) || Response.error())
     );
     return;
   }
@@ -114,12 +112,16 @@ self.addEventListener('fetch', (event) => {
       const networkFetch = fetch(request)
         .then(async (response) => {
           const cacheControl = response?.headers.get('Cache-Control') || '';
+          const contentType = response?.headers.get('Content-Type') || '';
           const cacheable =
             response &&
             response.status === 200 &&
             !response.redirected &&
             response.type === 'basic' &&
-            !/no-store/i.test(cacheControl);
+            !/no-store/i.test(cacheControl) &&
+            // Cloudflare Pages risponde 200 + index.html alle richieste di
+            // asset mancanti: non salviamo mai HTML sotto un URL .js/.css.
+            !/text\/html/i.test(contentType);
           if (cacheable) {
             try {
               await cache.put(request, response.clone());

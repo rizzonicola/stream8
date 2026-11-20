@@ -1,5 +1,10 @@
 # Header di sicurezza serviti da Cloudflare Pages.
 #
+# sw.js non deve restare in cache HTTP: altrimenti una correzione del service
+# worker può arrivare con ore di ritardo dopo un deploy.
+/sw.js
+  Cache-Control: no-cache
+
 # La CSP consente solo ciò che l'app usa davvero:
 # - Google Fonts (stylesheet + file woff2);
 # - immagini TMDb;
