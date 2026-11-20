@@ -29,7 +29,7 @@ import MovieRoundedIcon from '@mui/icons-material/MovieRounded';
 import TvRoundedIcon from '@mui/icons-material/TvRounded';
 import AnimationRoundedIcon from '@mui/icons-material/AnimationRounded';
 import { t } from '../i18n';
-import { VIEWS } from '../utils/router';
+import { ROUTES, VIEWS } from '../utils/router';
 import { SURFACE_RADIUS } from '../theme';
 
 // Sopra questa larghezza usiamo la barra orizzontale completa (desktop/tablet
@@ -60,9 +60,22 @@ const secondaryButtonSx = (active) => ({
   }),
 });
 
-function BrandMark({ compact = false }) {
+function BrandMark({ compact = false, onHome }) {
   return (
-    <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+    <Box
+      component="a"
+      href={ROUTES.HOME}
+      onClick={onHome}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 1,
+        minWidth: 0,
+        color: 'inherit',
+        textDecoration: 'none',
+        borderRadius: 1,
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 4 },
+      }}>
       <LocalMoviesRoundedIcon
         color="primary"
         sx={{ fontSize: compact ? 24 : 26, flexShrink: 0 }}
@@ -78,7 +91,7 @@ function BrandMark({ compact = false }) {
         }}>
         {t('it', 'appName')}
       </Typography>
-    </Stack>
+    </Box>
   );
 }
 
@@ -135,6 +148,15 @@ function NavBar({
     setDrawerOpen(false);
   };
 
+  const handleHome = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Già in home: il router non naviga, ma il tocco riporta comunque in cima.
+    if (activeView === VIEWS.HOME) window.scrollTo(0, 0);
+    else onChangeView(VIEWS.HOME);
+    setDrawerOpen(false);
+  };
+
   return (
     <Box
       component="header"
@@ -180,7 +202,7 @@ function NavBar({
               minWidth: 0,
               flex: isDesktop ? 'initial' : 1,
             }}>
-            <BrandMark compact={!isDesktop} />
+            <BrandMark compact={!isDesktop} onHome={handleHome} />
           </Box>
 
           {isDesktop ? (
@@ -278,7 +300,7 @@ function NavBar({
               alignItems="center"
               justifyContent="space-between"
               sx={{ px: 2, pt: 'calc(env(safe-area-inset-top, 0px) + 16px)', pb: 1.5 }}>
-              <BrandMark compact />
+              <BrandMark compact onHome={handleHome} />
               <IconButton
                 onClick={() => setDrawerOpen(false)}
                 aria-label={t(lang, 'close')}

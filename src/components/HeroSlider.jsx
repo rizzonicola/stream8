@@ -20,6 +20,7 @@ import {
   preloadImage,
 } from '../utils/images';
 import { useConnectionHints } from '../hooks/useConnectionHints';
+import { detailPath } from '../utils/router';
 import { RATING_GOLD } from '../theme';
 import { t } from '../i18n';
 
@@ -141,6 +142,12 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
     startTimer();
   };
 
+  const handleOpenDetail = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onSelect(current);
+  };
+
   const toggleUserPaused = () => {
     const next = !userPausedRef.current;
     userPausedRef.current = next;
@@ -188,51 +195,71 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
         touchStartX.current = null;
       }}>
       <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'background.default' }} />
-      {backdrop && (
-        <Box
-          key={imageKey}
-          component="img"
-          src={backdrop}
-          srcSet={lowData ? undefined : backdropSrcSet(current.backdropPath)}
-          sizes="100vw"
-          alt=""
-          aria-hidden
-          loading="eager"
-          decoding="async"
-          fetchpriority={index === 0 ? 'high' : 'auto'}
-          onLoad={(event) => {
-            const img = event.currentTarget;
-            decodeImage(img).then(() => {
-              if (img.isConnected) setLoadedKey(imageKey);
-            });
-          }}
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: imageLoaded ? 1 : 0,
-            transition: reduceMotion ? 'none' : 'opacity 600ms cubic-bezier(0.22, 1, 0.36, 1)',
-            willChange: imageLoaded ? 'auto' : 'opacity',
-          }}
-        />
-      )}
-
       <Box
-        aria-hidden
+        component="a"
+        href={detailPath(current)}
+        onClick={handleOpenDetail}
+        onMouseEnter={onPrefetch}
+        onFocus={onPrefetch}
+        aria-label={`${t(lang, 'hero_view_details')}: ${current.title}`}
         sx={{
           position: 'absolute',
           inset: 0,
-          background: (theme) => {
-            const base = theme.palette.background.default;
-            return [
-              `linear-gradient(0deg, ${base} 0%, ${alpha(base, 0.92)} 18%, ${alpha(base, 0.55)} 45%, ${alpha(base, 0.12)} 78%, transparent 100%)`,
-              `linear-gradient(90deg, ${alpha(base, 0.5)} 0%, ${alpha(base, 0.16)} 42%, transparent 72%)`,
-            ].join(', ');
+          display: 'block',
+          color: 'inherit',
+          textDecoration: 'none',
+          '&:focus-visible': {
+            outline: '2px solid',
+            outlineColor: 'primary.main',
+            outlineOffset: -4,
           },
-        }}
-      />
+        }}>
+        {backdrop && (
+          <Box
+            key={imageKey}
+            component="img"
+            src={backdrop}
+            srcSet={lowData ? undefined : backdropSrcSet(current.backdropPath)}
+            sizes="100vw"
+            alt=""
+            aria-hidden
+            loading="eager"
+            decoding="async"
+            fetchpriority={index === 0 ? 'high' : 'auto'}
+            onLoad={(event) => {
+              const img = event.currentTarget;
+              decodeImage(img).then(() => {
+                if (img.isConnected) setLoadedKey(imageKey);
+              });
+            }}
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              opacity: imageLoaded ? 1 : 0,
+              transition: reduceMotion ? 'none' : 'opacity 600ms cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: imageLoaded ? 'auto' : 'opacity',
+            }}
+          />
+        )}
+
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            background: (theme) => {
+              const base = theme.palette.background.default;
+              return [
+                `linear-gradient(0deg, ${base} 0%, ${alpha(base, 0.92)} 18%, ${alpha(base, 0.55)} 45%, ${alpha(base, 0.12)} 78%, transparent 100%)`,
+                `linear-gradient(90deg, ${alpha(base, 0.5)} 0%, ${alpha(base, 0.16)} 42%, transparent 72%)`,
+              ].join(', ');
+            },
+          }}
+        />
+      </Box>
 
       <Box
         sx={{
@@ -241,6 +268,9 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
           right: { xs: 16, sm: '40%', md: '44%' },
           bottom: { xs: 28, md: 48 },
           maxWidth: 680,
+          // Il testo non intercetta il tocco: il click arriva al link che
+          // copre la locandina. I controlli sotto restano cliccabili.
+          pointerEvents: 'none',
         }}>
         <Stack
           direction="row"
@@ -284,7 +314,8 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
           size="large"
           onClick={() => onSelect(current)}
           onMouseEnter={onPrefetch}
-          onFocus={onPrefetch}>
+          onFocus={onPrefetch}
+          sx={{ pointerEvents: 'auto' }}>
           {t(lang, 'hero_view_details')}
         </Button>
 
@@ -299,6 +330,7 @@ export default function HeroSlider({ lang, items, onSelect, onPrefetch }) {
             display: { xs: 'flex', sm: 'none' },
             alignItems: 'center',
             mt: 1.5,
+            pointerEvents: 'auto',
           }}>
           {items.map((it, i) => (
             <Box
