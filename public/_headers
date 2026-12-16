@@ -6,7 +6,7 @@
   Cache-Control: no-cache
 
 # La CSP consente solo ciò che l'app usa davvero:
-# - Google Fonts (stylesheet + file woff2);
+# - font self-hosted serviti da /fonts/;
 # - immagini TMDb;
 # - GraphQL AniList;
 # - il server di sincronizzazione scelto dall'utente, che può essere
@@ -19,7 +19,7 @@
 # di sync HTTP su localhost.
 
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://graphql.anilist.co https: http://localhost:* http://127.0.0.1:* http://[::1]:*; worker-src 'self'; manifest-src 'self'; media-src 'self'
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://graphql.anilist.co https: http://localhost:* http://127.0.0.1:* http://[::1]:*; worker-src 'self'; manifest-src 'self'; media-src 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

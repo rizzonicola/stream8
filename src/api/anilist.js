@@ -29,7 +29,13 @@
 // sommando progressivamente gli episodi delle sole stagioni TV precedenti.
 
 import { LruCache } from '../utils/lruCache';
-import { readJson, writeJson, removeKey, keysWithPrefix } from '../utils/storage';
+import {
+  isHistoryStorageAllowed,
+  readJson,
+  writeJson,
+  removeKey,
+  keysWithPrefix,
+} from '../utils/storage';
 import { STORAGE_KEYS } from '../utils/storageKeys';
 
 const ANILIST_ENDPOINT = 'https://graphql.anilist.co';
@@ -266,7 +272,8 @@ export async function searchAnilistMedia(title, year) {
 // Persistenza locale dell'albero (localStorage)
 // --------------------------------------------------------------------------
 // Le cache `nodeCache`/`searchCache` sopra sono in memoria: durano solo
-// quanto la scheda del browser resta aperta. Qui invece si salva su disco
+// quanto la scheda del browser resta aperta. Qui invece, solo dopo il
+// consenso dell'utente al salvataggio della cronologia, si salva su disco
 // (localStorage, come il resto dell'app 100% client-side) l'albero di
 // sequel GIÀ percorso per un anime, così che riaprendo lo stesso titolo in
 // un'altra sessione (anche il giorno dopo) non si riparta mai dalla radice:
@@ -311,6 +318,7 @@ function ensureChainsPruned() {
 }
 
 function loadPersistedChain(title, year) {
+  if (!isHistoryStorageAllowed()) return null;
   ensureChainsPruned();
   const key = chainStorageKey(title, year);
   const parsed = readJson(key, null);
@@ -326,6 +334,7 @@ function loadPersistedChain(title, year) {
 }
 
 function savePersistedChain(title, year, chain) {
+  if (!isHistoryStorageAllowed()) return;
   ensureChainsPruned();
   const key = chainStorageKey(title, year);
   const value = { chain, updatedAt: Date.now() };

@@ -16,6 +16,7 @@ import {
   Button,
   Typography,
   Alert,
+  Link,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
@@ -379,6 +380,14 @@ function WatchOnDialog({
               </Typography>
             )}
           </>
+        )}
+        {!loading && mainstreamActive.length > 0 && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            {t(lang, 'watch_on_justwatch_credit')}{' '}
+            <Link href="https://www.justwatch.com" target="_blank" rel="noopener">
+              JustWatch
+            </Link>
+          </Typography>
         )}
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1.5 }}>

@@ -6,10 +6,11 @@ anello sottile, triangolo "play" in gradiente teal/acquamarina.
 Renderizzato direttamente in pixel con Pillow (nessuna dipendenza da
 librerie di rasterizzazione SVG come cairo, non sempre disponibili).
 """
+from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-OUT_DIR = "/home/claude/stream8/public/icons"
+OUT_DIR = Path(__file__).resolve().parent.parent / "public" / "icons"
 
 BG_TOP = (27, 33, 31)      # #1B211F
 BG_BOTTOM = (10, 18, 17)   # #0A1211

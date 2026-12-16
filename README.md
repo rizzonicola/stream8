@@ -29,7 +29,7 @@
 - **Custom sources** — connect a service you already use (Jellyfin, Plex, a personal server…) with URL patterns built from `{tmdb_id}`, `{season}`, `{episode}`, `{anilist_id}`, `{mal_id}` and `{title}`. AniList is queried on demand only when a pattern needs those IDs.
 - **Optional cross-device sync** — connect a self-hosted [Stream8 Sync](https://github.com/rizzonicola/stream8-sync) server to merge history across devices. No Stream8 server is involved, and sync is off by default.
 - **Installable PWA** — standalone window, home-screen shortcuts and an offline app shell. Dynamic API responses are never cached, so metadata stays fresh.
-- **Privacy by default** — no analytics, advertising, tracking cookies or third-party scripts. Settings and custom services remain local; history is stored only after explicit consent.
+- **Privacy by default** — no analytics, advertising, tracking cookies or third-party scripts. Settings and custom services remain local; history and the AniList chain cache are stored only after explicit consent. Fonts are self-hosted.
 - **Made to feel native** — responsive layouts, light/dark/AMOLED themes, Italian/English/French UI, keyboard navigation and reduced-motion support.
 
 ---
@@ -48,13 +48,15 @@
 | :---: | :---: |
 | ![Desktop detail](.github/screenshots/desktop-detail.png) | ![Mobile detail](.github/screenshots/mobile-detail.png) |
 
+> Screenshots show the Stream8 interface with poster/backdrop artwork from TMDb; TMDb attribution applies.
+
 ---
 
 ## 🧱 Tech stack
 
 | Layer | Technology |
 | --- | --- |
-| UI | React 18, Material UI 5, Emotion, Manrope / Roboto Flex |
+| UI | React 18, Material UI 5, Emotion, Manrope / Roboto Flex (self-hosted) |
 | Build | Vite 5 |
 | Hosting | Cloudflare Pages + Pages Functions |
 | Data | TMDb API, AniList GraphQL (on demand) |
@@ -127,7 +129,8 @@ Stream8 is designed for **Cloudflare Pages**:
 1. Create a Pages project and connect this repository.
 2. Set the build command to `npm run build` and the output directory to `dist`.
 3. Add an **encrypted** environment variable named `TMDB_TOKEN` with your TMDb v4 Read Access Token.
-4. Deploy. Pages automatically picks up the Function in `functions/`.
+4. Configure a Cloudflare WAF/Rate Limiting rule for `/api/tmdb/*`, and review Cloudflare Pages logs retention and data-processing terms.
+5. Deploy. Pages automatically picks up the Function in `functions/`.
 
 The deployment configuration also includes:
 
@@ -139,11 +142,14 @@ The deployment configuration also includes:
 
 ## 🔒 Privacy and security
 
-- **No Stream8 backend.** The app runs entirely in the browser; the only server-side component is the TMDb proxy hosted alongside the static site.
+- **Controller and contact.** Stream8 is operated by Nicola Rizzo, a private individual — privacy contact: [info@poppi.cc](mailto:info@poppi.cc). The in-app privacy notice on the Info page lists purposes, legal bases, recipients, retention and data-subject rights.
+- **No Stream8 backend.** The app runs entirely in the browser; the only server-side component is the TMDb proxy hosted alongside the static site on Cloudflare Pages/Functions.
 - **Token stays server-side.** The browser calls `/api/tmdb/*`; the Pages Function adds the `Authorization` header and keeps `TMDB_TOKEN` in Cloudflare secrets. The proxy only accepts the endpoints and parameters the app actually uses, and caches responses at the edge for five minutes.
-- **History is optional.** It is written to `localStorage` only after explicit consent and can be cleared at any time. Settings are stored locally because the app cannot work without them.
-- **External requests are limited to what you use.** TMDb metadata requests are always required; AniList is contacted only when a custom service pattern needs AniList/MAL IDs; the sync server is contacted only if you enable sync.
+- **History and AniList cache are optional.** Watch history and the persistent AniList chain cache (`stream8:anilistChain:v1:*`) are written to `localStorage` only after explicit consent; disabling history saving removes both. Settings and the consent choice are stored locally because the app cannot work without them.
+- **Fonts stay local.** Manrope and Roboto Flex are self-hosted from `public/fonts/` under the SIL OFL 1.1; the app does not contact Google Fonts.
+- **External requests are limited to what you use.** The browser calls the Cloudflare-hosted TMDb proxy (`/api/tmdb/*`), TMDb and its image CDN (`image.tmdb.org`); AniList is contacted only when a custom service pattern needs AniList/MAL IDs; the sync server is contacted only if you enable sync; a custom JSON configuration URL is contacted only if you set one. Like any HTTP request, these calls transmit technical data such as IP address and user-agent to those providers (or to the server you configure).
 - **No tracking.** No analytics, ads, tracking cookies or third-party scripts.
+- **Watch provider attribution.** Streaming availability data is provided by JustWatch via TMDb and is attributed in the app.
 
 ---
 
@@ -163,10 +169,10 @@ Stream8 is a neutral software tool. It displays public title information from TM
 
 The “custom service” feature lets you connect any address you enter (for example your own Jellyfin or Plex server). You are solely responsible for ensuring that the source is legal and for complying with the copyright laws applicable in your country. The optional sync feature requires a server that you install and operate yourself; its security, availability and legality are your responsibility.
 
-This product uses the TMDb API but is not endorsed or certified by TMDb. It also uses the public AniList API for on-demand anime ID resolution but is not endorsed or certified by AniList. Third-party names and trademarks belong to their respective owners and are used for identification purposes only.
+This product uses the TMDb API but is not endorsed or certified by TMDb. Streaming availability data is provided by JustWatch via TMDb. It also uses the public AniList API for on-demand anime ID resolution but is not endorsed or certified by AniList. Third-party names and trademarks belong to their respective owners and are used for identification purposes only.
 
 ---
 
 ## 📄 License
 
-Distributed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full text.
+Distributed under the **GNU General Public License v3.0 (GPLv3)**. The package metadata declares `GPL-3.0-only`; see [LICENSE](LICENSE) for the full text. Source code: [github.com/rizzonicola/stream8](https://github.com/rizzonicola/stream8). Full third-party license texts bundled with the built app are in [`public/THIRD-PARTY-LICENSES.txt`](public/THIRD-PARTY-LICENSES.txt) and served as `/THIRD-PARTY-LICENSES.txt`.

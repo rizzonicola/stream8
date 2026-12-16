@@ -154,13 +154,16 @@ function AppShell() {
                     ? t(lang, 'nav_anime')
                     : '';
 
-  // La lingua del documento e il titolo della scheda seguono la SPA:
-  // senza questo, uno screen reader continua a leggere in italiano anche
-  // dopo il cambio lingua e tutte le route condividono lo stesso titolo.
+  // La lingua del documento, il titolo della scheda e la meta description
+  // seguono la SPA: senza questo, uno screen reader continua a leggere in
+  // italiano anche dopo il cambio lingua e tutte le route condividono lo
+  // stesso titolo/descrizione.
   useEffect(() => {
     document.documentElement.lang = lang;
     const appName = t(lang, 'appName');
-    document.title = pageTitle ? `${pageTitle} — ${appName}` : appName;
+    document.title = pageTitle ? `${pageTitle} — ${appName}` : t(lang, 'meta_title');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t(lang, 'meta_description'));
   }, [lang, pageTitle]);
   const activePage = isSettings
     ? 'settings'

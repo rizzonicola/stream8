@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Stream8 — Aggregatore di Streaming",
   "short_name": "Stream8",
-  "description": "Aggregatore e tracker di streaming personale, 100% client-side: scopri film, serie TV e anime e tieni traccia di dove guardarli, senza che i tuoi dati lascino il dispositivo.",
+  "description": "Aggregatore e tracker di streaming personale: scopri film, serie TV e anime e tieni traccia di dove guardarli.",
   "lang": "it",
   "dir": "ltr",
   "start_url": "/",

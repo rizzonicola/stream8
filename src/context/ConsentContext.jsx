@@ -11,12 +11,12 @@ import { STORAGE_KEYS } from '../utils/storageKeys';
  * servizio richiesto dall'utente, non è richiesto un consenso preventivo
  * (GDPR/e-Privacy).
  *
- * L'unico dato "opzionale" è la cronologia dei titoli guardati: per quanto
- * resti anch'essa solo sul dispositivo (mai su un server), viene chiesto
- * esplicitamente all'utente se vuole salvarla. Se rifiuta, l'app continua a
- * funzionare normalmente nella sessione corrente ma nulla viene scritto sul
- * dispositivo, quindi la cronologia sparisce alla chiusura/ricarica della
- * pagina.
+ * I dati "opzionali" sono la cronologia dei titoli guardati e la cache
+ * persistente dell'albero AniList: per quanto restino solo sul dispositivo
+ * (mai su un server), vengono scritti solo se l'utente acconsente
+ * esplicitamente. Se rifiuta, l'app continua a funzionare normalmente nella
+ * sessione corrente ma non scrive cronologia né cache AniList; restano sul
+ * dispositivo solo la scelta di consenso e le impostazioni necessarie.
  */
 
 function loadConsent() {

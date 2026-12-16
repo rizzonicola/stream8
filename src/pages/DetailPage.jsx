@@ -30,6 +30,7 @@ import {
 import { tmdbLangCode, t } from '../i18n';
 import { useSettings } from '../context/SettingsContext';
 import { useHistory } from '../context/HistoryContext';
+import { useConsent } from '../context/ConsentContext';
 import { useConnectionHints } from '../hooks/useConnectionHints';
 import WatchOnDialog from '../components/WatchOnDialog';
 import { CARD_RADIUS, RATING_GOLD } from '../theme';
@@ -61,6 +62,7 @@ export default function DetailPage({
   const { mediaType, id } = params;
   const { settings } = useSettings();
   const { addEntry, history } = useHistory();
+  const { historyEnabled } = useConsent();
   const connection = useConnectionHints();
   const lowData = connection.saveData || /2g/.test(connection.effectiveType);
 
@@ -640,7 +642,7 @@ export default function DetailPage({
           </Box>
         )}
 
-        {details.mediaType === 'anime' && (
+        {details.mediaType === 'anime' && historyEnabled && (
           <Box sx={{ mt: 4, pt: 2, borderTop: '1px solid', borderColor: 'divider', textAlign: 'center' }}>
             <Button
               size="small"

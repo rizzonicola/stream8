@@ -14,7 +14,7 @@
 // v2). Senza questo passaggio gli utenti che hanno già installato la PWA
 // continuerebbero a vedere la shell precedente finché la cache non scade.
 
-const CACHE_NAME = 'stream8-shell-v6';
+const CACHE_NAME = 'stream8-shell-v7';
 
 // Solo asset statici: le risposte a richieste `fetch()` generiche (API,
 // documenti, dati) non devono finire nella cache dello shell. Le richieste
@@ -38,6 +38,10 @@ const PRECACHE_URLS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
+  '/fonts/manrope-latin.woff2',
+  '/fonts/manrope-latin-ext.woff2',
+  '/fonts/robotoflex-latin.woff2',
+  '/fonts/robotoflex-latin-ext.woff2',
 ];
 
 self.addEventListener('install', (event) => {

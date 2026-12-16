@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { STORAGE_KEYS } from '../utils/storageKeys';
-import { readJson, writeJson, removeKey } from '../utils/storage';
+import { readJson, writeJson, removeKey, keysWithPrefix } from '../utils/storage';
 import {
   entryKey,
   groupHistoryByShow,
@@ -88,11 +88,12 @@ export function HistoryProvider({ children }) {
     };
   }, [historyEnabled]);
 
-  // Disattivando il salvataggio, rimuoviamo subito quanto già su disco.
-  const wasEnabled = useRef(historyEnabled);
+  // Senza consenso non devono restare dati opzionali su disco: rimuoviamo
+  // cronologia e cache AniList (anche se presenti da versioni precedenti).
   useEffect(() => {
-    if (wasEnabled.current && !historyEnabled) removeKey(STORAGE_KEYS.HISTORY);
-    wasEnabled.current = historyEnabled;
+    if (historyEnabled) return;
+    removeKey(STORAGE_KEYS.HISTORY);
+    for (const key of keysWithPrefix(STORAGE_KEYS.ANILIST_CHAIN_PREFIX)) removeKey(key);
   }, [historyEnabled]);
 
   const history = useMemo(() => rawHistory.filter((e) => !isTombstone(e)), [rawHistory]);

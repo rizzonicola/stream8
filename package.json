@@ -2,6 +2,11 @@
   "name": "stream8",
   "private": true,
   "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizzonicola/stream8.git"
+  },
   "type": "module",
   "description": "Stream8 - aggregatore e tracker di streaming personale",
   "scripts": {

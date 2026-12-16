@@ -3,6 +3,9 @@ export const SUPPORTED_LANGS = ['it', 'en', 'fr'];
 const dict = {
   it: {
     appName: 'Stream8',
+    meta_title: 'Stream8 — Aggregatore di Streaming',
+    meta_description:
+      'Stream8 — il tuo aggregatore personale di film, serie TV e anime. Funziona nel browser e salva i tuoi dati sul dispositivo.',
     nav_home: 'Home',
     notfound_title: 'Pagina non trovata',
     notfound_body: 'Il link non esiste oppure il contenuto è stato rimosso.',
@@ -27,7 +30,7 @@ const dict = {
     history_removed: 'Rimosso dalla cronologia.',
     undo: 'Annulla',
     consent_consequence:
-      'Se rifiuti, la cronologia vale solo per questa sessione e viene persa alla chiusura.',
+      'Se rifiuti, cronologia e cache AniList valgono solo per questa sessione e vengono perse alla chiusura.',
     onboarding_skip: 'Salta per ora — scelgo quando guardo qualcosa',
     watch_on_available: 'Disponibile',
     watch_on_last_used: 'Ultimo servizio usato',
@@ -52,7 +55,7 @@ const dict = {
       'Nessun servizio selezionato. Potrai sceglierne uno quando premi «Dove guardare».',
     settings_sync_check_error: 'Errore imprevisto durante la verifica.',
     share_settings_url_label: 'Link condivisibile',
-    footer_local_first: 'Stream8 · I tuoi dati restano su questo dispositivo.',
+    footer_local_first: 'Stream8 · Cronologia e impostazioni restano sul tuo dispositivo.',
     onboarding_title: 'Benvenuto su Stream8',
     onboarding_subtitle:
       'Prima di iniziare, dicci dove guardi solitamente i tuoi contenuti. Potrai modificarlo in qualsiasi momento dalle Impostazioni.',
@@ -82,6 +85,7 @@ const dict = {
     watch_on_dialog_pick: 'Scegli dove guardare questo titolo',
     watch_on_not_found: 'Non trovato: prova un altro servizio',
     watch_on_not_checked: 'Disponibilità non verificata',
+    watch_on_justwatch_credit: 'Disponibilità fornita da JustWatch tramite TMDb.',
     settings_title: 'Impostazioni',
     settings_subtitle:
       'Servizi, privacy, aspetto e sincronizzazione. Tutte le modifiche restano su questo dispositivo.',
@@ -153,11 +157,15 @@ const dict = {
       'Come funziona Stream8, cosa salva sul dispositivo e come creare una configurazione personalizzata.',
     info_purpose_title: 'Cosa è Stream8',
     info_purpose_body:
-      'Stream8 è un aggregatore e tracker di streaming personale. Funziona interamente nel tuo browser: nessun dato viene inviato a server esterni, a parte le richieste necessarie a TMDb per recuperare informazioni su film e serie TV e, solo per gli anime con servizi personalizzati, ad AniList. Se attivi la sincronizzazione, la cronologia viene inviata esclusivamente al server da te configurato. Cronologia, impostazioni e servizi personalizzati restano salvati solo sul tuo dispositivo.',
+      "Stream8 è un aggregatore e tracker di streaming personale. Funziona nel tuo browser: usa TMDb (tramite un proxy ospitato su Cloudflare Pages) per metadati, immagini e disponibilità streaming fornita da JustWatch; contatta AniList solo per gli anime con servizi personalizzati che richiedono gli ID AniList/MAL. Se attivi la sincronizzazione, la cronologia viene inviata esclusivamente al server da te configurato. Cronologia, impostazioni e servizi personalizzati restano sul tuo dispositivo; i font sono serviti direttamente dal sito, senza richieste a Google Fonts.",
     info_credits_title: 'Licenze e crediti',
     info_tmdb_credit:
-      'Questo prodotto usa l\'API di TMDb ma non è approvato o certificato da TMDb.',
+      "Questo prodotto usa l'API di TMDb ma non è approvato o certificato da TMDb.",
+    info_justwatch_credit:
+      'I dati sulla disponibilità streaming sono forniti da JustWatch.',
     info_github_profile: 'rizzonicola su GitHub',
+    info_repository: 'Codice sorgente su GitHub',
+    info_third_party_licenses: 'Testi completi delle licenze di terze parti',
     info_license_tmdb_terms: 'Termini di servizio TMDb',
     info_license_anilist_terms: 'API pubblica, nessuna chiave richiesta',
     info_anilist_credit:
@@ -224,7 +232,7 @@ const dict = {
     consent_more_info: 'Maggiori informazioni',
     consent_hide_info: 'Nascondi informazioni',
     consent_details:
-      'Nessun dato viene inviato a server esterni, a parte le richieste necessarie a TMDb per recuperare informazioni su film e serie TV (nessun dato personale viene incluso in queste richieste).\nStream8 non usa cookie di tracciamento o pubblicitari, né servizi di analisi/statistiche di terze parti.\nSe rifiuti il salvataggio della cronologia, l\'app continua a funzionare normalmente durante questa sessione, ma nulla verrà scritto sul dispositivo: alla chiusura o al ricaricamento della pagina la cronologia andrà persa.\nPuoi cambiare questa scelta in qualsiasi momento dalle Impostazioni.',
+      "Le richieste di metadati e disponibilità vengono inviate a TMDb tramite il proxy ospitato su Cloudflare Pages/Functions; come ogni richiesta HTTP, trasmettono dati tecnici di connessione (es. indirizzo IP e user-agent) a Cloudflare e TMDb. AniList viene contattato solo se usi un servizio personalizzato che richiede ID AniList/MAL; il server di sincronizzazione o l'URL di configurazione vengono contattati solo se li hai configurati. I font sono serviti localmente dal sito. Stream8 non usa cookie di tracciamento o pubblicitari, né servizi di analisi/statistiche di terze parti.\nSe rifiuti il salvataggio della cronologia, l'app continua a funzionare normalmente durante questa sessione, ma non verranno salvati né la cronologia né la cache AniList: restano sul dispositivo solo la tua scelta di consenso e le impostazioni necessarie. Alla chiusura o al ricaricamento della pagina la cronologia andrà persa.\nTitolare del trattamento: Nicola Rizzo (info@poppi.cc). Maggiori informazioni e diritti sono nella pagina Info. Puoi cambiare questa scelta in qualsiasi momento dalle Impostazioni.",
     consent_accept: 'Salva la cronologia',
     consent_decline: 'Non salvare la cronologia',
     import_settings_title: 'Importare impostazioni condivise?',
@@ -244,7 +252,7 @@ const dict = {
     settings_privacy_title: 'Privacy',
     settings_privacy_history_label: 'Salva la cronologia sul dispositivo',
     settings_privacy_note:
-      'Le impostazioni (servizi, tema, lingua) sono sempre salvate solo sul tuo dispositivo, dato necessario al funzionamento dell\'app. Maggiori informazioni nella pagina Info.',
+      "Le impostazioni (servizi, tema, lingua) e la scelta di consenso sono sempre salvate solo sul tuo dispositivo, dato necessario al funzionamento dell'app. Cronologia e cache AniList sono salvate solo se attivi il salvataggio della cronologia e vengono rimosse quando lo disattivi. Maggiori informazioni nella pagina Info.",
     settings_sync_title: 'Sincronizzazione cronologia (opzionale)',
     settings_sync_requires_history:
       'Attiva prima "Salva la cronologia sul dispositivo" qui sopra per poter usare la sincronizzazione.',
@@ -261,7 +269,7 @@ const dict = {
     settings_sync_last: 'Ultima sincronizzazione',
     info_privacy_title: 'Privacy e dati salvati',
     info_privacy_body:
-      'Stream8 non ha un server: tutto ciò che vedi viene elaborato nel tuo browser. Le impostazioni (servizi selezionati, tema, lingua) sono salvate solo sul tuo dispositivo perché necessarie al funzionamento dell\'app. La cronologia dei titoli guardati è invece opzionale: viene salvata sul dispositivo solo se lo hai scelto esplicitamente, e puoi cambiare idea in qualsiasi momento dalle Impostazioni. Nessun dato viene mai inviato a un server esterno, a parte le richieste necessarie a TMDb per recuperare informazioni su film e serie TV: queste richieste non includono dati personali. Stream8 non usa cookie di tracciamento, pubblicità o servizi di analisi di terze parti. Se attivi facoltativamente la sincronizzazione della cronologia (Impostazioni), l\'indirizzo del server, la chiave API e la cronologia stessa vengono inviati esclusivamente al server che tu stesso configuri e gestisci: non un server di Stream8, che non ne possiede né amministra alcuno.',
+      "Titolare del trattamento: Nicola Rizzo, persona fisica, contattabile all'indirizzo info@poppi.cc.\n\nFinalità e basi giuridiche. Stream8 è un'applicazione che funziona nel browser. Le impostazioni (servizi selezionati, tema, lingua) e la scelta di consenso sono salvate sul dispositivo perché strettamente necessarie al funzionamento dell'app (art. 6(1)(b) e (f) GDPR; art. 5(3) direttiva ePrivacy). La cronologia di visione e la cache locale dell'albero AniList sono salvate solo con il tuo consenso (art. 6(1)(a) GDPR; art. 5(3) direttiva ePrivacy), che puoi revocare in qualsiasi momento dalle Impostazioni. Per recuperare metadati e disponibilità streaming, il browser contatta il proxy ospitato su Cloudflare Pages/Functions e TMDb (incluse le immagini su image.tmdb.org), che ricevono dati tecnici di connessione come indirizzo IP, user-agent e parametri della richiesta; AniList viene contattato solo quando usi un servizio personalizzato che richiede ID AniList/MAL. Se attivi la sincronizzazione o carichi una configurazione da URL, i dati vengono inviati esclusivamente al server o all'indirizzo che scegli. Questi trattamenti tecnici sono necessari per fornire il servizio richiesto (art. 6(1)(b) GDPR) e per la sicurezza del servizio (art. 6(1)(f)).\n\nDestinatari e trasferimenti. Oltre al titolare, i dati possono essere trattati da Cloudflare (hosting e proxy TMDb), TMDb (metadati e disponibilità fornita da JustWatch) e AniList (solo per la risoluzione degli ID anime), nonché dal server di sincronizzazione o dall'URL JSON da te configurati. Alcuni fornitori (in particolare Cloudflare, TMDb e AniList) possono trattare dati anche fuori dallo Spazio economico europeo: i trasferimenti avvengono secondo i termini e le garanzie contrattuali pubblicati dai fornitori stessi; log, tempi di conservazione e accordi applicabili devono essere verificati con i fornitori (in particolare Cloudflare).\n\nConservazione. Impostazioni e scelta di consenso restano sul dispositivo fino a cancellazione manuale; cronologia e cache AniList restano fino a cancellazione, disattivazione del consenso o scadenza della cache (30 giorni); i log del proxy e dell'hosting sono conservati da Cloudflare secondo le proprie politiche.\n\nDiritti. Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al trattamento, nonché revocare il consenso senza pregiudicare la liceità del trattamento precedente, scrivendo a info@poppi.cc; hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it). Stream8 non usa cookie di tracciamento, pubblicità o servizi di analytics e non effettua profilazione.",
     custom_source_file: 'File',
     custom_source_url: 'Link',
     custom_source_editor: 'JSON',
@@ -302,6 +310,9 @@ const dict = {
   },
   en: {
     appName: 'Stream8',
+    meta_title: 'Stream8 — Streaming Aggregator',
+    meta_description:
+      'Stream8 — your personal aggregator for movies, TV shows and anime. Runs in your browser and stores your data on your device.',
     nav_home: 'Home',
     notfound_title: 'Page not found',
     notfound_body: 'The link does not exist or the content has been removed.',
@@ -326,7 +337,7 @@ const dict = {
     history_removed: 'Removed from history.',
     undo: 'Undo',
     consent_consequence:
-      'If you decline, history lasts only for this session and is lost when you close it.',
+      'If you decline, history and the AniList cache last only for this session and are lost when you close it.',
     onboarding_skip: 'Skip for now — I’ll choose when I watch something',
     watch_on_available: 'Available',
     watch_on_last_used: 'Last service used',
@@ -351,7 +362,7 @@ const dict = {
       'No services selected. You can pick one when you press “Where to watch”.',
     settings_sync_check_error: 'Unexpected error while checking.',
     share_settings_url_label: 'Shareable link',
-    footer_local_first: 'Stream8 · Your data stays on this device.',
+    footer_local_first: 'Stream8 · History and settings stay on your device.',
     onboarding_title: 'Welcome to Stream8',
     onboarding_subtitle:
       "Before you start, tell us where you usually watch your content. You can change this anytime in Settings.",
@@ -380,6 +391,7 @@ const dict = {
     watch_on_dialog_pick: 'Choose where to watch this title',
     watch_on_not_found: "Not found: try another service",
     watch_on_not_checked: 'Availability not checked',
+    watch_on_justwatch_credit: 'Availability provided by JustWatch via TMDb.',
     settings_title: 'Settings',
     settings_subtitle:
       'Services, privacy, appearance and sync. Every change stays on this device.',
@@ -451,10 +463,13 @@ const dict = {
       'How Stream8 works, what it stores on your device, and how to create a custom configuration.',
     info_purpose_title: 'What Stream8 is',
     info_purpose_body:
-      'Stream8 is a personal streaming aggregator and tracker. It runs entirely in your browser: no data is sent to external servers, aside from the requests required by TMDb to fetch movie and TV show information and, only for anime with custom services, by AniList. If you enable sync, your history is sent exclusively to the server you configure. History, settings and custom services stay saved only on your device.',
+      'Stream8 is a personal streaming aggregator and tracker. It runs in your browser: it uses TMDb (through a proxy hosted on Cloudflare Pages) for metadata, images and streaming availability provided by JustWatch, and contacts AniList only for anime with custom services that require AniList/MAL IDs. If you enable sync, your history is sent exclusively to the server you configure. History, settings and custom services stay on your device; fonts are served directly by this site, without requests to Google Fonts.',
     info_credits_title: 'Licenses and credits',
     info_tmdb_credit: 'This product uses the TMDb API but is not endorsed or certified by TMDb.',
+    info_justwatch_credit: 'Streaming availability data is provided by JustWatch.',
     info_github_profile: 'rizzonicola on GitHub',
+    info_repository: 'Source code on GitHub',
+    info_third_party_licenses: 'Full third-party license texts',
     info_license_tmdb_terms: 'TMDb Terms of Service',
     info_license_anilist_terms: 'Public API, no key required',
     info_anilist_credit:
@@ -521,7 +536,7 @@ const dict = {
     consent_more_info: 'More information',
     consent_hide_info: 'Hide information',
     consent_details:
-      "No data is sent to external servers, except the requests required by TMDb to fetch movie and TV show information (no personal data is included in these requests).\nStream8 does not use tracking or advertising cookies, nor third-party analytics services.\nIf you decline history saving, the app keeps working normally during this session, but nothing will be written to your device: history will be lost when you close or reload the page.\nYou can change this choice anytime from Settings.",
+      "The requests for metadata and availability are sent to TMDb through the proxy hosted on Cloudflare Pages/Functions; like any HTTP request, they transmit technical connection data (e.g. IP address and user-agent) to Cloudflare and TMDb. AniList is contacted only if you use a custom service that requires AniList/MAL IDs; the sync server or configuration URL is contacted only if you configured one. Fonts are served locally by this site. Stream8 does not use tracking or advertising cookies, nor third-party analytics services.\nIf you decline history saving, the app keeps working normally during this session, but neither history nor the AniList cache will be saved: only your consent choice and necessary settings remain on your device. History will be lost when you close or reload the page.\nData controller: Nicola Rizzo (info@poppi.cc). More information and rights are on the Info page. You can change this choice anytime from Settings.",
     consent_accept: 'Save my history',
     consent_decline: 'Don’t save my history',
     import_settings_title: 'Import shared settings?',
@@ -541,7 +556,7 @@ const dict = {
     settings_privacy_title: 'Privacy',
     settings_privacy_history_label: 'Save history on this device',
     settings_privacy_note:
-      'Settings (services, theme, language) are always saved only on your device, needed for the app to work. More information on the Info page.',
+      'Settings (services, theme, language) and the consent choice are always saved only on your device, needed for the app to work. History and the AniList cache are saved only if you turn on history saving and are removed when you turn it off. More information on the Info page.',
     settings_sync_title: 'History sync (optional)',
     settings_sync_requires_history:
       'Turn on "Save history on this device" above first to use sync.',
@@ -558,7 +573,7 @@ const dict = {
     settings_sync_last: 'Last synced',
     info_privacy_title: 'Privacy and stored data',
     info_privacy_body:
-      "Stream8 has no server: everything you see is processed in your browser. Settings (selected services, theme, language) are saved only on your device because they are necessary for the app to work. Watch history is optional instead: it is saved on your device only if you explicitly chose to, and you can change your mind anytime from Settings. No data is ever sent to an external server, except the requests required by TMDb to fetch movie and TV show information: these requests do not include personal data. Stream8 does not use tracking cookies, advertising, or third-party analytics services. If you optionally enable history sync (Settings), the server address, API key, and history itself are sent exclusively to the server you configure and run yourself: not a Stream8 server, since Stream8 doesn't own or operate one.",
+      "Data controller: Nicola Rizzo, a private individual, contactable at info@poppi.cc.\n\nPurposes and legal bases. Stream8 is an application that runs in your browser. Settings (selected services, theme, language) and your consent choice are stored on your device because they are strictly necessary for the app to work (Art. 6(1)(b) and (f) GDPR; Art. 5(3) ePrivacy Directive). Watch history and the local AniList tree cache are stored only with your consent (Art. 6(1)(a) GDPR; Art. 5(3) ePrivacy Directive), which you can withdraw at any time from Settings. To fetch metadata and streaming availability, the browser contacts the proxy hosted on Cloudflare Pages/Functions and TMDb (including images on image.tmdb.org), which receive technical connection data such as IP address, user-agent and request parameters; AniList is contacted only when you use a custom service that requires AniList/MAL IDs. If you enable sync or load a configuration from a URL, data is sent exclusively to the server or address you choose. This technical processing is necessary to provide the requested service (Art. 6(1)(b) GDPR) and for service security (Art. 6(1)(f)).\n\nRecipients and transfers. Besides the controller, data may be processed by Cloudflare (hosting and TMDb proxy), TMDb (metadata and availability provided by JustWatch) and AniList (only to resolve anime IDs), as well as by the sync server or JSON URL you configure. Some providers (in particular Cloudflare, TMDb and AniList) may process data outside the European Economic Area: transfers take place according to the terms and contractual safeguards published by the providers themselves; logs, retention periods and applicable agreements must be verified with the providers (especially Cloudflare).\n\nRetention. Settings and the consent choice stay on your device until manual deletion; history and the AniList cache stay until deletion, withdrawal of consent or cache expiry (30 days); proxy and hosting logs are retained by Cloudflare according to its own policies.\n\nRights. You can request access, rectification, erasure, restriction, portability and objection to processing, and withdraw consent without affecting the lawfulness of prior processing, by writing to info@poppi.cc; you also have the right to lodge a complaint with the Italian data protection authority (Garante per la protezione dei dati personali, www.garanteprivacy.it). Stream8 does not use tracking cookies, advertising or analytics services and does not carry out profiling.",
     custom_source_file: 'File',
     custom_source_url: 'Link',
     custom_source_editor: 'JSON',
@@ -599,6 +614,9 @@ const dict = {
   },
   fr: {
     appName: 'Stream8',
+    meta_title: 'Stream8 — Agrégateur de streaming',
+    meta_description:
+      'Stream8 — votre agrégateur personnel de films, séries et animes. Fonctionne dans votre navigateur et enregistre vos données sur votre appareil.',
     nav_home: 'Accueil',
     notfound_title: 'Page introuvable',
     notfound_body: 'Le lien n’existe pas ou le contenu a été supprimé.',
@@ -623,7 +641,7 @@ const dict = {
     history_removed: 'Retiré de l’historique.',
     undo: 'Annuler',
     consent_consequence:
-      'Si vous refusez, l’historique ne dure que pour cette session et est perdu à la fermeture.',
+      'Si vous refusez, l’historique et le cache AniList ne durent que pour cette session et sont perdus à la fermeture.',
     onboarding_skip: 'Passer pour l’instant — je choisirai quand je regarde quelque chose',
     watch_on_available: 'Disponible',
     watch_on_last_used: 'Dernier service utilisé',
@@ -648,7 +666,7 @@ const dict = {
       'Aucun service sélectionné. Vous pourrez en choisir un en appuyant sur « Où regarder ».',
     settings_sync_check_error: 'Erreur inattendue pendant la vérification.',
     share_settings_url_label: 'Lien à partager',
-    footer_local_first: 'Stream8 · Vos données restent sur cet appareil.',
+    footer_local_first: 'Stream8 · Historique et paramètres restent sur votre appareil.',
     onboarding_title: 'Bienvenue sur Stream8',
     onboarding_subtitle:
       "Avant de commencer, dites-nous où vous regardez habituellement vos contenus. Vous pourrez le modifier à tout moment dans les paramètres.",
@@ -678,6 +696,7 @@ const dict = {
     watch_on_dialog_pick: 'Choisissez où regarder ce titre',
     watch_on_not_found: 'Introuvable : essayez un autre service',
     watch_on_not_checked: 'Disponibilité non vérifiée',
+    watch_on_justwatch_credit: 'Disponibilité fournie par JustWatch via TMDb.',
     settings_title: 'Paramètres',
     settings_subtitle:
       'Services, confidentialité, apparence et synchronisation. Chaque modification reste sur cet appareil.',
@@ -749,10 +768,14 @@ const dict = {
       'Comment fonctionne Stream8, ce qu’il enregistre sur votre appareil et comment créer une configuration personnalisée.',
     info_purpose_title: "Qu'est-ce que Stream8",
     info_purpose_body:
-      "Stream8 est un agrégateur et suivi de streaming personnel. Il fonctionne entièrement dans votre navigateur : aucune donnée n'est envoyée à des serveurs externes, à l'exception des requêtes nécessaires à TMDb pour récupérer les informations sur les films et séries et, uniquement pour les animes avec des services personnalisés, à AniList. Si vous activez la synchronisation, votre historique est envoyé exclusivement au serveur que vous configurez. Historique, paramètres et services personnalisés restent enregistrés uniquement sur votre appareil.",
+      "Stream8 est un agrégateur et suivi de streaming personnel. Il fonctionne dans votre navigateur : il utilise TMDb (via un proxy hébergé sur Cloudflare Pages) pour les métadonnées, les images et la disponibilité en streaming fournie par JustWatch, et contacte AniList uniquement pour les animes avec des services personnalisés qui nécessitent les identifiants AniList/MAL. Si vous activez la synchronisation, votre historique est envoyé exclusivement au serveur que vous configurez. Historique, paramètres et services personnalisés restent sur votre appareil ; les polices sont servies directement par le site, sans requêtes à Google Fonts.",
     info_credits_title: 'Licences et crédits',
     info_tmdb_credit: "Ce produit utilise l'API TMDb mais n'est ni approuvé ni certifié par TMDb.",
+    info_justwatch_credit:
+      'Les données de disponibilité en streaming sont fournies par JustWatch.',
     info_github_profile: 'rizzonicola sur GitHub',
+    info_repository: 'Code source sur GitHub',
+    info_third_party_licenses: 'Textes complets des licences tierces',
     info_license_tmdb_terms: "Conditions d'utilisation TMDb",
     info_license_anilist_terms: 'API publique, aucune clé requise',
     info_anilist_credit:
@@ -821,7 +844,7 @@ const dict = {
     consent_more_info: "Plus d'informations",
     consent_hide_info: 'Masquer les informations',
     consent_details:
-      "Aucune donnée n'est envoyée à des serveurs externes, à l'exception des requêtes nécessaires à TMDb pour récupérer les informations sur les films et séries (aucune donnée personnelle n'est incluse dans ces requêtes).\nStream8 n'utilise pas de cookies de suivi ou publicitaires, ni de services d'analyse tiers.\nSi vous refusez l'enregistrement de l'historique, l'app continue de fonctionner normalement pendant cette session, mais rien ne sera écrit sur votre appareil : l'historique sera perdu à la fermeture ou au rechargement de la page.\nVous pouvez changer ce choix à tout moment depuis les Paramètres.",
+      "Les requêtes de métadonnées et de disponibilité sont envoyées à TMDb via le proxy hébergé sur Cloudflare Pages/Functions ; comme toute requête HTTP, elles transmettent des données techniques de connexion (ex. adresse IP et user-agent) à Cloudflare et TMDb. AniList est contacté uniquement si vous utilisez un service personnalisé nécessitant les identifiants AniList/MAL ; le serveur de synchronisation ou l'URL de configuration n'est contacté que si vous en avez configuré un. Les polices sont servies localement par le site. Stream8 n'utilise pas de cookies de suivi ou publicitaires, ni de services d'analyse tiers.\nSi vous refusez l'enregistrement de l'historique, l'application continue de fonctionner normalement pendant cette session, mais ni l'historique ni le cache AniList ne seront enregistrés : seuls votre choix de consentement et les paramètres nécessaires restent sur votre appareil. L'historique sera perdu à la fermeture ou au rechargement de la page.\nResponsable du traitement : Nicola Rizzo (info@poppi.cc). Plus d'informations et vos droits figurent sur la page Infos. Vous pouvez changer ce choix à tout moment depuis les Paramètres.",
     consent_accept: 'Enregistrer mon historique',
     consent_decline: 'Ne pas enregistrer mon historique',
     import_settings_title: 'Importer des paramètres partagés ?',
@@ -841,7 +864,7 @@ const dict = {
     settings_privacy_title: 'Confidentialité',
     settings_privacy_history_label: "Enregistrer l'historique sur cet appareil",
     settings_privacy_note:
-      "Les paramètres (services, thème, langue) sont toujours enregistrés uniquement sur votre appareil, nécessaires au fonctionnement de l'app. Plus d'informations sur la page Infos.",
+      "Les paramètres (services, thème, langue) et le choix de consentement sont toujours enregistrés uniquement sur votre appareil, nécessaires au fonctionnement de l'application. L'historique et le cache AniList sont enregistrés uniquement si vous activez l'enregistrement de l'historique et sont supprimés lorsque vous le désactivez. Plus d'informations sur la page Infos.",
     settings_sync_title: "Synchronisation de l'historique (facultatif)",
     settings_sync_requires_history:
       "Activez d'abord « Enregistrer l'historique sur cet appareil » ci-dessus pour utiliser la synchronisation.",
@@ -858,7 +881,7 @@ const dict = {
     settings_sync_last: 'Dernière synchronisation',
     info_privacy_title: 'Confidentialité et données enregistrées',
     info_privacy_body:
-      "Stream8 n'a pas de serveur : tout ce que vous voyez est traité dans votre navigateur. Les paramètres (services sélectionnés, thème, langue) sont enregistrés uniquement sur votre appareil car nécessaires au fonctionnement de l'app. L'historique de visionnage est en revanche optionnel : il est enregistré sur votre appareil seulement si vous l'avez explicitement choisi, et vous pouvez changer d'avis à tout moment depuis les Paramètres. Aucune donnée n'est jamais envoyée à un serveur externe, à l'exception des requêtes nécessaires à TMDb pour récupérer les informations sur les films et séries : ces requêtes n'incluent aucune donnée personnelle. Stream8 n'utilise pas de cookies de suivi, de publicité ni de services d'analyse tiers. Si vous activez facultativement la synchronisation de l'historique (Paramètres), l'adresse du serveur, la clé API et l'historique lui-même sont envoyés exclusivement au serveur que vous configurez et gérez vous-même : jamais un serveur de Stream8, qui n'en possède ni n'en gère aucun.",
+      "Responsable du traitement : Nicola Rizzo, personne physique, joignable à info@poppi.cc.\n\nFinalités et bases juridiques. Stream8 est une application qui fonctionne dans votre navigateur. Les paramètres (services sélectionnés, thème, langue) et le choix de consentement sont enregistrés sur votre appareil car strictement nécessaires au fonctionnement de l'application (art. 6(1)(b) et (f) RGPD ; art. 5(3) directive ePrivacy). L'historique de visionnage et le cache local de l'arbre AniList sont enregistrés uniquement avec votre consentement (art. 6(1)(a) RGPD ; art. 5(3) directive ePrivacy), que vous pouvez retirer à tout moment dans les Paramètres. Pour récupérer les métadonnées et la disponibilité en streaming, le navigateur contacte le proxy hébergé sur Cloudflare Pages/Functions et TMDb (y compris les images sur image.tmdb.org), qui reçoivent des données techniques de connexion comme l'adresse IP, l'user-agent et les paramètres de la requête ; AniList est contacté uniquement lorsque vous utilisez un service personnalisé qui nécessite les identifiants AniList/MAL. Si vous activez la synchronisation ou chargez une configuration depuis une URL, les données sont envoyées exclusivement au serveur ou à l'adresse que vous choisissez. Ces traitements techniques sont nécessaires pour fournir le service demandé (art. 6(1)(b) RGPD) et pour la sécurité du service (art. 6(1)(f)).\n\nDestinataires et transferts. Outre le responsable du traitement, les données peuvent être traitées par Cloudflare (hébergement et proxy TMDb), TMDb (métadonnées et disponibilité fournie par JustWatch) et AniList (uniquement pour résoudre les identifiants d'anime), ainsi que par le serveur de synchronisation ou l'URL JSON que vous configurez. Certains fournisseurs (notamment Cloudflare, TMDb et AniList) peuvent traiter des données en dehors de l'Espace économique européen : les transferts ont lieu selon les conditions et garanties contractuelles publiées par les fournisseurs eux-mêmes ; journaux, durées de conservation et accords applicables doivent être vérifiés auprès des fournisseurs (en particulier Cloudflare).\n\nConservation. Les paramètres et le choix de consentement restent sur votre appareil jusqu'à leur suppression manuelle ; l'historique et le cache AniList restent jusqu'à suppression, retrait du consentement ou expiration du cache (30 jours) ; les journaux du proxy et de l'hébergement sont conservés par Cloudflare selon ses propres politiques.\n\nDroits. Vous pouvez demander l'accès, la rectification, l'effacement, la limitation, la portabilité et l'opposition au traitement, et retirer votre consentement sans affecter la licéité du traitement antérieur, en écrivant à info@poppi.cc ; vous avez également le droit d'introduire une réclamation auprès de l'autorité italienne de protection des données (Garante per la protezione dei dati personali, www.garanteprivacy.it). Stream8 n'utilise pas de cookies de suivi, de publicité ou de services d'analyse et n'effectue aucun profilage.",
     custom_source_file: 'Fichier',
     custom_source_url: 'Lien',
     custom_source_editor: 'JSON',

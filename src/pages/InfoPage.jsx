@@ -9,7 +9,7 @@ const LICENSES = [
   { name: 'MUI (Material UI)', license: 'MIT' },
   { name: 'Emotion', license: 'MIT' },
   { name: 'Vite', license: 'MIT' },
-  { name: 'Google Fonts (Manrope, Roboto Flex)', license: 'SIL OFL 1.1' },
+  { name: 'Manrope, Roboto Flex', license: 'SIL OFL 1.1' },
   { name: 'TMDb API', licenseKey: 'info_license_tmdb_terms' },
   { name: 'AniList API', licenseKey: 'info_license_anilist_terms' },
 ];
@@ -124,7 +124,7 @@ export default function InfoPage({ lang }) {
           <Divider />
 
           <Section title={t(lang, 'info_privacy_title')}>
-            <Typography variant="body2" color="text.secondary" sx={BODY_SX}>
+            <Typography variant="body2" color="text.secondary" sx={{ ...BODY_SX, whiteSpace: 'pre-line' }}>
               {t(lang, 'info_privacy_body')}
             </Typography>
           </Section>
@@ -242,23 +242,59 @@ export default function InfoPage({ lang }) {
                 anilist.co
               </Link>
             </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'block', mt: 1, lineHeight: 1.6 }}>
+              {t(lang, 'info_justwatch_credit')}{' '}
+              <Link href="https://www.justwatch.com" target="_blank" rel="noopener">
+                JustWatch
+              </Link>
+            </Typography>
 
             <Divider sx={{ my: 2 }} />
-            <Link
-              href="https://github.com/rizzonicola"
-              target="_blank"
-              rel="noopener"
-              underline="hover"
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 1,
-                color: 'text.secondary',
-                fontSize: 13,
-              }}>
-              <GitHubIcon sx={{ fontSize: 17 }} />
-              {t(lang, 'info_github_profile')}
-            </Link>
+            <Stack spacing={1.25}>
+              <Link
+                href="https://github.com/rizzonicola/stream8"
+                target="_blank"
+                rel="noopener"
+                underline="hover"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  color: 'text.secondary',
+                  fontSize: 13,
+                  width: 'fit-content',
+                }}>
+                <GitHubIcon sx={{ fontSize: 17 }} />
+                {t(lang, 'info_repository')}
+              </Link>
+              <Link
+                href="https://github.com/rizzonicola"
+                target="_blank"
+                rel="noopener"
+                underline="hover"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  color: 'text.secondary',
+                  fontSize: 13,
+                  width: 'fit-content',
+                }}>
+                <GitHubIcon sx={{ fontSize: 17 }} />
+                {t(lang, 'info_github_profile')}
+              </Link>
+              <Link
+                href="/THIRD-PARTY-LICENSES.txt"
+                target="_blank"
+                rel="noopener"
+                underline="hover"
+                sx={{ color: 'text.secondary', fontSize: 13, width: 'fit-content' }}>
+                {t(lang, 'info_third_party_licenses')}
+              </Link>
+            </Stack>
           </Section>
         </Box>
       </Box>

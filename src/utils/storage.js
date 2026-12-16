@@ -1,5 +1,12 @@
 // Accesso a localStorage centralizzato: JSON non valido o storage non
 // disponibile (modalità privata, quota) non devono mai far fallire l'app.
+import { STORAGE_KEYS } from './storageKeys.js';
+
+// La cache persistente AniList è un dato opzionale: si scrive solo dopo che
+// l'utente ha acconsentito al salvataggio della cronologia.
+export function isHistoryStorageAllowed() {
+  return readJson(STORAGE_KEYS.CONSENT, null)?.historyEnabled === true;
+}
 
 export function readJson(key, fallback = null) {
   try {
